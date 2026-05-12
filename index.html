@@ -387,39 +387,61 @@
   }
 
 
-  table.chart .pd, table.chart .cal {
-    color: var(--accent);
-    font-family: var(--hand);
-    font-weight: 600;
-    letter-spacing: 2px;
-    font-size: 16px;
-    line-height: 1;
-    cursor: text;
-    white-space: nowrap;
-    overflow: hidden;
-    padding: 0 2px;
+  /* PD / GM / CAL cells split into 3 sub-cells (one per site: distal / mid / mesial) */
+  table.chart td.pd, table.chart td.gm, table.chart td.cal {
+    padding: 0;
+    height: 21px;
   }
-  table.chart .gm {
+  .sites-row {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: stretch;
+  }
+  .site-cell {
+    flex: 1 1 0;
+    text-align: center;
     color: var(--accent);
     font-family: var(--hand);
     font-weight: 600;
-    letter-spacing: 0.5px;
-    font-size: 13px;
     line-height: 1;
     cursor: text;
-    white-space: nowrap;
     overflow: hidden;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Faded dashed divider between sub-cells */
+    border-right: 1px dashed rgba(0,0,0,0.18);
+    box-sizing: border-box;
     padding: 0 1px;
   }
-  /* Auto-shrink classes — applied dynamically when content gets longer.
-     PD/CAL: normally 3 single digits ("322"). When something becomes 2-digit
-     ("1022"=4 chars, "10 10 10"=more), step the size + spacing down. */
-  table.chart .pd.squeeze-1, table.chart .cal.squeeze-1 { font-size: 13px; letter-spacing: 1px; }
-  table.chart .pd.squeeze-2, table.chart .cal.squeeze-2 { font-size: 11px; letter-spacing: 0.4px; }
-  table.chart .pd.squeeze-3, table.chart .cal.squeeze-3 { font-size: 9.5px; letter-spacing: 0; }
-  table.chart .gm.squeeze-1 { font-size: 11px; letter-spacing: 0.2px; }
-  table.chart .gm.squeeze-2 { font-size: 9.5px; letter-spacing: 0; }
-  table.chart .gm.squeeze-3 { font-size: 8.5px; letter-spacing: 0; }
+  .site-cell:last-child { border-right: none; }
+  .site-cell:focus {
+    outline: 2px solid var(--accent);
+    background: #f8fbff;
+    border-radius: 2px;
+  }
+  /* PD and CAL: up to 2-digit positive integers (max 19) */
+  table.chart td.pd .site-cell, table.chart td.cal .site-cell {
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+  /* GM: single digit (with optional minus sign for recession) */
+  table.chart td.gm .site-cell {
+    font-size: 13px;
+    letter-spacing: 0;
+  }
+  /* CAL sub-cells are display-only (calculated), subtle blue tint */
+  table.chart td.cal {
+    background: rgba(31, 78, 168, 0.04);
+  }
+  /* AI-filled sub-cell highlight (replaces the older whole-cell highlight) */
+  .site-cell.ai-filled {
+    background: rgba(242, 194, 0, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(184, 137, 63, 0.40);
+  }
+  .site-cell.ai-filled:focus { background: #f8fbff; }
   table.chart .cal { background: rgba(31,78,168,0.04); }
   table.chart .pd:focus, table.chart .gm:focus, table.chart .editable-num:focus {
     outline: 2px solid var(--accent); background: #f8fbff;
@@ -697,6 +719,269 @@
     .user-chip { padding: 4px 4px 4px 8px; font-size: 12px; }
     .user-chip .uname { max-width: 100px; overflow: hidden; text-overflow: ellipsis; }
   }
+
+  /* ============ AI SCAN: stepped flow ============ */
+  .scan-step { display: none; }
+  .scan-step.active { display: block; animation: fadeIn 0.25s ease-out; }
+
+  /* ===== CROP TOOL ===== */
+  .crop-frame {
+    position: relative;
+    background: var(--ink);
+    border-radius: 12px;
+    overflow: hidden;
+    max-width: 100%;
+    box-shadow: var(--shadow-card);
+    user-select: none;
+    touch-action: none;
+  }
+  .crop-frame img {
+    display: block;
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+  }
+  .crop-box {
+    position: absolute;
+    border: 2px dashed #fff;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.55);
+    cursor: move;
+    box-sizing: border-box;
+  }
+  .crop-handle {
+    position: absolute;
+    width: 16px; height: 16px;
+    background: #fff;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .crop-handle.nw { top: 0;    left: 0;    cursor: nwse-resize; }
+  .crop-handle.ne { top: 0;    left: 100%; cursor: nesw-resize; }
+  .crop-handle.sw { top: 100%; left: 0;    cursor: nesw-resize; }
+  .crop-handle.se { top: 100%; left: 100%; cursor: nwse-resize; }
+  .crop-hint {
+    font-size: 12px; color: var(--ink-soft);
+    margin: 14px 0 6px; text-align: center;
+  }
+  .crop-actions {
+    display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+    margin-top: 16px;
+  }
+  .crop-actions button {
+    padding: 10px 18px; border-radius: 8px; border: 1px solid var(--line-soft);
+    background: white; cursor: pointer; font-size: 13px; font-weight: 500;
+    font-family: var(--sans); display: flex; align-items: center; gap: 6px;
+    transition: all 0.15s;
+  }
+  .crop-actions button:hover { background: var(--paper-2); }
+  .crop-actions button.primary {
+    background: var(--accent); color: white; border-color: var(--accent);
+  }
+  .crop-actions button.primary:hover { background: var(--accent-d); }
+  .crop-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ===== PROCESSING SPINNER ===== */
+  .scan-processing {
+    text-align: center; padding: 60px 20px;
+    background: white; border-radius: 14px;
+    border: 1px solid var(--line-soft);
+    box-shadow: var(--shadow-soft);
+  }
+  .spinner {
+    width: 48px; height: 48px; margin: 0 auto 18px;
+    border: 4px solid var(--paper-2);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .scan-processing h3 { font-family: var(--serif); font-size: 22px; margin: 0 0 4px; font-weight: 600; }
+  .scan-processing p { color: var(--ink-soft); margin: 0; font-size: 14px; }
+
+  /* ===== AI-FILLED CELLS HIGHLIGHT ===== */
+  /* (legacy whole-cell ai-filled rule removed — now on .site-cell) */
+
+  .review-banner {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; margin-bottom: 14px;
+    background: rgba(242, 194, 0, 0.14);
+    border: 1px solid rgba(184, 137, 63, 0.35);
+    border-radius: 10px;
+    font-size: 13px;
+  }
+  .review-banner svg { color: var(--gold); flex-shrink: 0; }
+  .review-banner strong { font-weight: 600; }
+  .review-banner button {
+    margin-left: auto;
+    padding: 6px 14px; border-radius: 6px;
+    background: var(--accent); color: white;
+    border: 1px solid var(--accent); font-size: 12.5px; font-weight: 500;
+    cursor: pointer; font-family: var(--sans); white-space: nowrap;
+  }
+  .review-banner button:hover { background: var(--accent-d); }
+
+  /* ===== SETTINGS GEAR & MODAL CONTENT ===== */
+  .topbar-gear {
+    background: transparent; border: 1px solid transparent;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: 4px;
+  }
+  .topbar-gear:hover { background: var(--paper-2); color: var(--ink); }
+
+  .modal label.fld-label {
+    display: block; font-size: 11px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--ink-soft); margin: 12px 0 6px;
+  }
+  .modal input.fld-input {
+    width: 100%; padding: 11px 13px;
+    border: 1px solid var(--line-soft); border-radius: 8px;
+    font-size: 14px; font-family: monospace;
+    background: var(--paper);
+  }
+  .modal input.fld-input:focus {
+    outline: none; border-color: var(--accent); background: white;
+  }
+  .modal .privacy-note {
+    background: rgba(31, 78, 168, 0.06);
+    border: 1px solid rgba(31, 78, 168, 0.15);
+    border-radius: 8px; padding: 12px 14px;
+    margin: 14px 0 4px; font-size: 12.5px;
+    color: var(--ink-soft); line-height: 1.55;
+  }
+  .modal .privacy-note strong { color: var(--ink); }
+  .modal a { color: var(--accent); text-decoration: none; }
+  .modal a:hover { text-decoration: underline; }
+  .test-status {
+    font-size: 12px; margin-top: 8px; min-height: 18px;
+  }
+  .test-status.ok { color: #2a8e3a; }
+  .test-status.err { color: var(--bleed); }
+
+
+  /* ===== Help button in topbar ===== */
+  .topbar-help {
+    background: transparent; border: 1px solid transparent;
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 50%;
+    color: var(--ink-soft);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-left: 2px;
+  }
+  .topbar-help:hover { background: var(--paper-2); color: var(--accent); }
+
+  /* ===== Toast notifications ===== */
+  .toast-stack {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    z-index: 2000;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none;
+    max-width: 380px;
+  }
+  .toast {
+    pointer-events: auto;
+    background: var(--ink);
+    color: white;
+    padding: 12px 16px 12px 14px;
+    border-radius: 10px;
+    box-shadow: 0 8px 30px rgba(15,28,46,0.25);
+    font-size: 13.5px;
+    display: flex; align-items: center; gap: 10px;
+    animation: toastIn 0.25s ease-out;
+    min-width: 240px;
+  }
+  .toast.success { background: #1e3d2a; }
+  .toast.success .toast-ico { color: #6dbe5b; }
+  .toast.error { background: #4a1414; }
+  .toast.error .toast-ico { color: #ff7a7a; }
+  .toast .toast-ico { flex-shrink: 0; }
+  .toast .toast-msg { flex: 1; line-height: 1.4; }
+  .toast .toast-msg strong { color: white; }
+  .toast.fading { animation: toastOut 0.3s ease-out forwards; }
+  @keyframes toastIn {
+    from { transform: translateX(20px); opacity: 0; }
+    to   { transform: translateX(0); opacity: 1; }
+  }
+  @keyframes toastOut {
+    from { transform: translateX(0); opacity: 1; }
+    to   { transform: translateX(20px); opacity: 0; }
+  }
+  @media (max-width: 600px) {
+    .toast-stack { right: 12px; left: 12px; bottom: 12px; max-width: none; }
+  }
+
+  /* ===== Help modal sections ===== */
+  .help-modal-content { max-height: 60vh; overflow-y: auto; padding: 0 26px 0; }
+  .help-section {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .help-section:last-child { border-bottom: none; }
+  .help-section h4 {
+    margin: 0 0 8px;
+    font-family: var(--serif);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .help-section h4 .help-emoji {
+    font-size: 18px;
+    width: 24px; text-align: center;
+  }
+  .help-section p {
+    margin: 6px 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.55;
+  }
+  .help-section strong { color: var(--ink); }
+  .help-section code {
+    background: var(--paper-2);
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 12px;
+    color: var(--accent);
+  }
+  .kbd {
+    display: inline-block;
+    border: 1px solid var(--line-soft);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: monospace;
+    font-size: 11px;
+    background: white;
+    color: var(--ink);
+  }
+
+  /* ===== Demo / empty-state CTA ===== */
+  .empty-state .demo-btn {
+    margin-top: 14px;
+    padding: 9px 18px;
+    border: 1px solid var(--accent);
+    background: white;
+    color: var(--accent);
+    border-radius: 6px;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .empty-state .demo-btn:hover { background: var(--accent); color: white; }
+
 </style>
 </head>
 <body>
@@ -731,6 +1016,12 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21 H5 a2 2 0 0 1 -2 -2 V5 a2 2 0 0 1 2 -2 h4"/><path d="M16 17 l5 -5 -5 -5 M21 12 H9"/></svg>
     </button>
   </div>
+  <button class="topbar-help" id="topbar-help" title="Help & guide" onclick="openHelp()" style="display:none;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><circle cx="12" cy="17" r="0.7" fill="currentColor"/></svg>
+  </button>
+  <button class="topbar-gear" id="topbar-gear" title="Settings" onclick="openSettings()" style="display:none;">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+  </button>
 </header>
 
 <!-- ====================  SIGN-IN VIEW  ==================== -->
@@ -785,7 +1076,7 @@
       </div>
       <div>
         <h3>Scan an existing paper chart</h3>
-        <p>Upload a photo of a handwritten chart. We'll show it next to a digital form so you can transcribe it cleanly and keep both.</p>
+        <p>Upload a photo of a handwritten chart and Gemini AI will read the numbers for you. You crop to keep patient info private, then verify and save.</p>
       </div>
     </div>
   </div>
@@ -819,6 +1110,7 @@
   <div id="empty-state" class="empty-state" style="display:none;">
     <h3>No patients yet</h3>
     <p>Create a new evaluation to get started — your records will appear here.</p>
+    <button class="demo-btn" onclick="createDemoPatient()">Try a sample chart</button>
   </div>
 </section>
 
@@ -962,19 +1254,58 @@
 <section id="view-scan" class="view">
   <div class="hero" style="padding: 24px 0;">
     <div class="eyebrow">Digitize a paper chart</div>
-    <h1>Scan paper, then <em>transcribe</em>.</h1>
-    <p>Upload a clear photo or scan of an existing handwritten periodontal chart. We'll display it large beside a fresh digital chart so you can transcribe it accurately and save both together.</p>
+    <h1>Scan paper with <em>AI</em>.</h1>
+    <p>Upload a photo of an existing handwritten chart, crop tightly around the charting grid (don't include patient info), and our AI will read the numbers and pre-fill a digital chart for you to verify.</p>
   </div>
 
-  <div class="upload-area" id="upload-area">
-    <div class="ico">
-      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1f4ea8" stroke-width="1.6">
-        <path d="M21 15 V19 C21 20 20 21 19 21 H5 C4 21 3 20 3 19 V15 M7 10 L12 5 L17 10 M12 5 V15"/>
-      </svg>
+  <!-- Step 1: Upload -->
+  <div class="scan-step active" id="scan-step-upload">
+    <div class="upload-area" id="upload-area">
+      <div class="ico">
+        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1f4ea8" stroke-width="1.6">
+          <path d="M21 15 V19 C21 20 20 21 19 21 H5 C4 21 3 20 3 19 V15 M7 10 L12 5 L17 10 M12 5 V15"/>
+        </svg>
+      </div>
+      <h3>Drop a chart photo here</h3>
+      <p>or click to browse · JPG, PNG, HEIC supported</p>
+      <input type="file" id="file-input" accept="image/*" style="display:none;">
     </div>
-    <h3>Drop a chart photo here</h3>
-    <p>or click to browse · JPG, PNG, HEIC supported</p>
-    <input type="file" id="file-input" accept="image/*" style="display:none;">
+  </div>
+
+  <!-- Step 2: Crop -->
+  <div class="scan-step" id="scan-step-crop">
+    <div class="crop-hint">
+      <strong>Drag the corners</strong> to enclose <strong>only the charting grid</strong>.
+      Leave the patient info section outside the box — it won't be sent to the AI.
+    </div>
+    <div class="crop-frame" id="crop-frame">
+      <img id="crop-img" alt="">
+      <div class="crop-box" id="crop-box">
+        <div class="crop-handle nw" data-handle="nw"></div>
+        <div class="crop-handle ne" data-handle="ne"></div>
+        <div class="crop-handle sw" data-handle="sw"></div>
+        <div class="crop-handle se" data-handle="se"></div>
+      </div>
+    </div>
+    <div class="crop-actions">
+      <button onclick="cancelScan()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12 H5 M12 5 L5 12 L12 19"/></svg>
+        Cancel
+      </button>
+      <button onclick="resetCrop()">Reset crop</button>
+      <button class="primary" onclick="confirmCropAndScan()">
+        Scan with AI →
+      </button>
+    </div>
+  </div>
+
+  <!-- Step 3: Processing -->
+  <div class="scan-step" id="scan-step-processing">
+    <div class="scan-processing">
+      <div class="spinner"></div>
+      <h3>Reading your chart…</h3>
+      <p id="scan-progress-text">Sending the cropped chart to Gemini AI</p>
+    </div>
   </div>
 </section>
 
@@ -1072,9 +1403,11 @@ function makeEmptySection(teeth) {
     teeth: [...teeth],
     missing: teeth.map(()=>0),
     implant: teeth.map(()=>0),
-    PD:  teeth.map(()=>''),
-    GM:  teeth.map(()=>''),
-    CAL: teeth.map(()=>''),
+    // PD / GM / CAL are now stored as 3-element arrays per tooth (one number per site).
+    // null = empty, otherwise an integer.
+    PD:  teeth.map(()=>[null,null,null]),
+    GM:  teeth.map(()=>[null,null,null]),
+    CAL: teeth.map(()=>[null,null,null]),
     F:   teeth.map(()=>''),
     M:   teeth.map(()=>''),
     Bl:  teeth.map(()=>[0,0,0]),
@@ -1135,6 +1468,7 @@ function formatTriple(arr) {
   if (arr.every(v => v === null || v === undefined)) return '';
   return arr.map(v => v === null || v === undefined ? '' : v.toString()).join('');
 }
+// Legacy: kept for backward-compat in case any old code path calls it
 function calcCAL(pdStr, gmStr) {
   const pd = parseTriple(pdStr);
   const gm = parseTriple(gmStr);
@@ -1144,6 +1478,62 @@ function calcCAL(pdStr, gmStr) {
   });
   return formatTriple(cal);
 }
+// New: compute CAL array from PD and GM arrays
+function calcCALArr(pdArr, gmArr) {
+  return [0,1,2].map(i => {
+    const a = pdArr[i], b = gmArr[i];
+    if (a == null && b == null) return null;
+    return (a || 0) + (b || 0);
+  });
+}
+
+// ---------- Migration: convert legacy string-format readings into array format ----------
+// Old saved patients stored PD/GM/CAL as strings like "322" or "-1-1-1".
+// New format uses arrays of 3 numbers (or nulls) — one per site.
+// Returns the original value unchanged if it's already a valid 3-element array.
+function migrateReadingsString(v) {
+  if (Array.isArray(v)) {
+    // Ensure exactly 3 elements, each null or number
+    const out = [0,1,2].map(i => {
+      const x = v[i];
+      if (x === '' || x == null) return null;
+      if (typeof x === 'number') return x;
+      const n = parseInt(x);
+      return isNaN(n) ? null : n;
+    });
+    return out;
+  }
+  if (v == null || v === '') return [null, null, null];
+  if (typeof v === 'string') {
+    const arr = parseTriple(v);
+    return arr.map(n => (n == null || isNaN(n)) ? null : n);
+  }
+  return [null, null, null];
+}
+
+// Migrate an entire patient record in-place. Idempotent (safe to call multiple times).
+function migratePatient(p) {
+  if (!p || p._sitesMigrated) return;
+  SECTIONS.forEach(secId => {
+    const s = p.sections && p.sections[secId];
+    if (!s) return;
+    ['PD','GM','CAL'].forEach(key => {
+      const src = s[key] || [];
+      const out = [];
+      for (let i = 0; i < 16; i++) {
+        out.push(migrateReadingsString(src[i]));
+      }
+      s[key] = out;
+    });
+    if (!s.implant) s.implant = s.teeth.map(() => 0);
+    if (!s.missing) s.missing = s.teeth.map(() => 0);
+    if (!s.F) s.F = s.teeth.map(() => '');
+    if (!s.M) s.M = s.teeth.map(() => '');
+    if (!s.Bl) s.Bl = s.teeth.map(() => [0,0,0]);
+    if (!s.Pl) s.Pl = s.teeth.map(() => [0,0,0]);
+  });
+  p._sitesMigrated = true;
+}
 
 // ---------- Build chart DOM ----------
 function getCurrent() {
@@ -1151,36 +1541,46 @@ function getCurrent() {
 }
 
 function buildChart() {
-  const p = getCurrent();
-  if (!p) return;
+  try {
+    const p = getCurrent();
+    if (!p) return;
+    migratePatient(p);
 
-  // Tooth illustration rows
-  buildTeethRow('max_teeth', MAX_TEETH, true);
-  buildTeethRow('mand_teeth', MAND_TEETH, false);
+    // Tooth illustration rows
+    buildTeethRow('max_teeth', MAX_TEETH, true);
+    buildTeethRow('mand_teeth', MAND_TEETH, false);
 
-  // Each chart section
-  SECTIONS.forEach(secId => buildSection(secId, p.sections[secId]));
+    // Each chart section
+    SECTIONS.forEach(secId => buildSection(secId, p.sections[secId]));
 
-  // Top of form
-  document.querySelectorAll('[data-bind]').forEach(el => {
-    const path = el.getAttribute('data-bind').split('.');
-    let val = p; for (const k of path) val = val ? val[k] : '';
-    el.textContent = val || '';
-  });
-  document.getElementById('tx-pre').classList.toggle('checked',  p.treatmentType === 'pre');
-  document.getElementById('tx-re').classList.toggle('checked',   p.treatmentType === 're');
-  document.getElementById('tx-maint').classList.toggle('checked',p.treatmentType === 'maint');
+    // Top of form
+    document.querySelectorAll('[data-bind]').forEach(el => {
+      const path = el.getAttribute('data-bind').split('.');
+      let val = p; for (const k of path) val = val ? val[k] : '';
+      el.textContent = val || '';
+    });
+    document.getElementById('tx-pre').classList.toggle('checked',  p.treatmentType === 'pre');
+    document.getElementById('tx-re').classList.toggle('checked',   p.treatmentType === 're');
+    document.getElementById('tx-maint').classList.toggle('checked',p.treatmentType === 'maint');
 
-  // Scan image
-  if (p.scanImage) {
-    document.getElementById('scan-image').src = p.scanImage;
-    document.getElementById('scan-image-wrap').style.display = 'block';
-  } else {
-    document.getElementById('scan-image-wrap').style.display = 'none';
+    // Scan image
+    if (p.scanImage) {
+      document.getElementById('scan-image').src = p.scanImage;
+      document.getElementById('scan-image-wrap').style.display = 'block';
+    } else {
+      document.getElementById('scan-image-wrap').style.display = 'none';
+    }
+
+    recalcAllCAL();
+    recalcBIPI();
+  } catch (err) {
+    console.error('buildChart failed:', err);
+    if (typeof toast === 'function') {
+      toast('Failed to load chart — see browser console for details.', 'error');
+    } else {
+      alert('Failed to load chart: ' + (err && err.message ? err.message : err));
+    }
   }
-
-  recalcAllCAL();
-  recalcBIPI();
 }
 
 function buildTeethRow(rowId, teeth, isUpper) {
@@ -1197,11 +1597,10 @@ function buildTeethRow(rowId, teeth, isUpper) {
 function buildSection(secId, data) {
   const table = document.getElementById(secId);
   const rows = table.querySelectorAll('tr');
-  // clear (remove all but row-label)
   rows.forEach(r => { while (r.children.length > 1) r.removeChild(r.lastChild); });
 
   // Row 0: tooth numbers
-  for (let i=0; i<16; i++) {
+  for (let i = 0; i < 16; i++) {
     const td = document.createElement('td');
     let cls = 'tnum';
     if (data.missing[i]) cls += ' has-x';
@@ -1215,43 +1614,72 @@ function buildSection(secId, data) {
     td.addEventListener('click', () => cycleToothState(secId, i));
     rows[0].appendChild(td);
   }
-  // Rows 1-5: PD, GM, CAL, F, M
-  const rowKeys = ['PD','GM','CAL','F','M'];
-  rowKeys.forEach((key, ri) => {
-    const row = rows[ri+1];
-    for (let i=0; i<16; i++) {
+
+  // Rows 1-3: PD, GM, CAL — each cell split into 3 editable sub-cells
+  ['PD','GM','CAL'].forEach((key, ri) => {
+    const row = rows[ri + 1];
+    for (let i = 0; i < 16; i++) {
       const td = document.createElement('td');
       if (data.missing[i]) {
         td.className = 'missing';
       } else {
-        td.className = key.toLowerCase() + (key === 'F' || key === 'M' ? ' editable-num' : '');
-        if (key === 'CAL') {
-          // Read-only auto-calculated
-          td.contentEditable = 'false';
-          td.dataset.section = secId; td.dataset.row = key; td.dataset.idx = i;
-        } else {
-          td.contentEditable = 'true';
-          td.dataset.section = secId; td.dataset.row = key; td.dataset.idx = i;
-          td.addEventListener('input', onCellInput);
-          td.addEventListener('blur', onCellBlur);
+        td.className = key.toLowerCase();
+        const readonly = (key === 'CAL');
+        const sites = data[key][i] || [null, null, null];
+        const inner = document.createElement('div');
+        inner.className = 'sites-row';
+        for (let j = 0; j < 3; j++) {
+          const sc = document.createElement('div');
+          sc.className = 'site-cell';
+          sc.dataset.section = secId;
+          sc.dataset.row = key;
+          sc.dataset.idx = i;
+          sc.dataset.site = j;
+          if (!readonly) {
+            sc.contentEditable = 'true';
+            sc.addEventListener('focus', onSiteFocus);
+            sc.addEventListener('input', onSiteInput);
+            sc.addEventListener('keydown', onSiteKeydown);
+            sc.addEventListener('blur', onSiteBlur);
+          }
+          sc.textContent = (sites[j] == null) ? '' : String(sites[j]);
+          inner.appendChild(sc);
         }
+        td.appendChild(inner);
+      }
+      row.appendChild(td);
+    }
+  });
+
+  // Rows 4-5: F, M
+  ['F','M'].forEach((key, ri) => {
+    const row = rows[ri + 4];
+    for (let i = 0; i < 16; i++) {
+      const td = document.createElement('td');
+      if (data.missing[i]) {
+        td.className = 'missing';
+      } else {
+        td.className = 'editable-num';
+        td.contentEditable = 'true';
+        td.dataset.section = secId; td.dataset.row = key; td.dataset.idx = i;
+        td.addEventListener('input', onCellInput);
         td.textContent = data[key][i] || '';
       }
       row.appendChild(td);
     }
   });
 
-  // Row 6: Bl, Row 7: Pl
+  // Rows 6-7: Bl, Pl (dot toggling)
   ['Bl','Pl'].forEach((key, kIdx) => {
     const row = rows[6 + kIdx];
-    for (let i=0; i<16; i++) {
+    for (let i = 0; i < 16; i++) {
       const td = document.createElement('td');
       if (data.missing[i]) {
         td.className = 'missing';
       } else {
         td.className = 'bipi-cell';
         const dots = data[key][i] || [0,0,0];
-        const cssClass = key === 'Bl' ? 'bleed' : 'plaque';
+        const cssClass = (key === 'Bl') ? 'bleed' : 'plaque';
         td.innerHTML = `<div class="sites">${[0,1,2].map(j => `
           <div class="site ${dots[j] ? cssClass : ''}" data-section="${secId}" data-key="${key}" data-idx="${i}" data-site="${j}"></div>`).join('')}</div>`;
       }
@@ -1282,60 +1710,179 @@ function toothType(n) {
 }
 
 // ---------- Editing handlers ----------
+// Handler for the simple single-cell rows (F and M)
 function onCellInput(e) {
   const td = e.currentTarget;
   const p = getCurrent(); if (!p) return;
   const { section, row, idx } = td.dataset;
   p.sections[section][row][idx] = td.textContent;
-  fitCell(td);
+  scheduleSave();
+}
 
-  // If PD or GM changed, recalc this CAL cell
-  if (row === 'PD' || row === 'GM') {
-    const cal = calcCAL(
-      p.sections[section].PD[idx],
-      p.sections[section].GM[idx]
-    );
-    p.sections[section].CAL[idx] = cal;
-    const calCell = document.querySelector(
-      `[data-section="${section}"][data-row="CAL"][data-idx="${idx}"]`);
-    if (calCell) {
-      calCell.textContent = cal;
-      fitCell(calCell);
+// ----- SUB-CELL (per-site) input handlers for PD and GM -----
+//
+// Behavior:
+//   * Type 1 digit in an empty cell  → cursor auto-advances to the next sub-cell
+//   * Tab/click back to a 1-digit cell → type another digit to make a 2-digit value
+//     (capped at 19). No auto-advance happens in that case.
+//   * GM: optional leading '-', then 1 or 2 digits (-19 to 19)
+
+function onSiteFocus(e) {
+  const td = e.currentTarget;
+  // Snapshot the content at focus time so we know whether this is a fresh entry
+  // (the cell was empty / only '-') vs an edit pass (cell already has a digit).
+  td._focusInitial = td.textContent;
+  td._advancedThisSession = false;
+  // Place caret at end so typing appends predictably
+  setTimeout(() => placeCaretAtEnd(td), 0);
+}
+
+function onSiteKeydown(e) {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const navKeys = ['Backspace','Delete','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Tab','Home','End','Enter'];
+  if (navKeys.includes(e.key)) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      focusNextSiteCell(e.currentTarget);
     }
+    return;
+  }
+  const row = e.currentTarget.dataset.row;
+  const cur = e.currentTarget.textContent;
+  if (row === 'PD') {
+    if (!/[0-9]/.test(e.key)) { e.preventDefault(); return; }
+    // Allow up to 2 digits (max value 19 is enforced in onSiteInput)
+    if (cur.length >= 2 && window.getSelection().toString() === '') {
+      e.preventDefault();
+    }
+  } else if (row === 'GM') {
+    if (e.key === '-') {
+      // Only allowed at the very start, only once
+      if (cur.length > 0) { e.preventDefault(); return; }
+      return;
+    }
+    if (!/[0-9]/.test(e.key)) { e.preventDefault(); return; }
+    const digits = cur.replace(/-/g, '');
+    // Allow up to 2 digits (so -9..19 etc, capped at 19 in onSiteInput)
+    if (digits.length >= 2 && window.getSelection().toString() === '') {
+      e.preventDefault();
+    }
+  }
+}
+
+function onSiteInput(e) {
+  const td = e.currentTarget;
+  const row = td.dataset.row;
+  let val = td.textContent;
+  let cleaned;
+
+  if (row === 'PD') {
+    cleaned = val.replace(/[^0-9]/g, '');
+    if (cleaned.length > 2) cleaned = cleaned.slice(-2);
+    // Cap at 19 — if the value would exceed it, keep just the last digit
+    if (cleaned && parseInt(cleaned) > 19) cleaned = cleaned.slice(-1);
+  } else if (row === 'GM') {
+    const neg = val.startsWith('-');
+    let digits = val.replace(/[^0-9]/g, '');
+    if (digits.length > 2) digits = digits.slice(-2);
+    if (digits && parseInt(digits) > 19) digits = digits.slice(-1);
+    cleaned = (neg ? '-' : '') + digits;
+  } else {
+    cleaned = val;
+  }
+
+  if (cleaned !== val) {
+    td.textContent = cleaned;
+    placeCaretAtEnd(td);
+  }
+  saveSiteValue(td);
+
+  // Auto-advance to next sub-cell only when:
+  //   - this is the first time typing happened in this focus session, AND
+  //   - the cell started empty (or just '-' for GM), AND
+  //   - the resulting value is exactly one digit (optionally with leading '-')
+  if (!td._advancedThisSession) {
+    const initial = td._focusInitial || '';
+    const wasEmpty = (initial === '' || initial === '-');
+    const isSingleDigit = /^-?[0-9]$/.test(cleaned);
+    if (wasEmpty && isSingleDigit) {
+      td._advancedThisSession = true;
+      setTimeout(() => focusNextSiteCell(td), 10);
+    }
+  }
+}
+
+function onSiteBlur(e) {
+  // Normalize lone '-' to empty
+  const td = e.currentTarget;
+  if (td.textContent === '-') {
+    td.textContent = '';
+    saveSiteValue(td);
+  }
+}
+
+// Move focus to the next editable sub-cell in DOM order.
+// Order is: max_b PD → max_b GM → max_p PD → max_p GM → mand_b PD → mand_b GM → mand_l PD → mand_l GM
+function focusNextSiteCell(currentTd) {
+  const all = Array.from(document.querySelectorAll('.site-cell[contenteditable="true"]'));
+  const idx = all.indexOf(currentTd);
+  if (idx === -1 || idx >= all.length - 1) {
+    currentTd.blur();
+    return;
+  }
+  all[idx + 1].focus();
+}
+
+function placeCaretAtEnd(el) {
+  try {
+    const range = document.createRange();
+    const sel = window.getSelection();
+    range.selectNodeContents(el);
+    range.collapse(false);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  } catch (e) {}
+}
+
+function saveSiteValue(td) {
+  const p = getCurrent(); if (!p) return;
+  const { section, row, idx, site } = td.dataset;
+  const i = +idx, j = +site;
+  const text = td.textContent;
+  let n;
+  if (text === '' || text === '-') n = null;
+  else { n = parseInt(text); if (isNaN(n)) n = null; }
+  p.sections[section][row][i][j] = n;
+
+  // Auto-calc the matching CAL site
+  if (row === 'PD' || row === 'GM') {
+    const pdv = p.sections[section].PD[i][j];
+    const gmv = p.sections[section].GM[i][j];
+    const calv = (pdv == null && gmv == null) ? null : ((pdv || 0) + (gmv || 0));
+    p.sections[section].CAL[i][j] = calv;
+    const calCell = document.querySelector(
+      `.site-cell[data-section="${section}"][data-row="CAL"][data-idx="${i}"][data-site="${j}"]`);
+    if (calCell) calCell.textContent = (calv == null) ? '' : String(calv);
   }
   scheduleSave();
 }
-function onCellBlur(e) { /* normalize text on blur if needed */ }
 
-// Auto-shrink font in PD/GM/CAL cells when content is too long for the cell.
-// We measure character count instead of pixel width — fast and good enough.
-// Cell normal capacity: ~3 chars (e.g. "322"). Beyond that, step down sizes.
-function fitCell(cell) {
-  if (!cell) return;
-  const text = (cell.textContent || '').replace(/\s+/g, '');
-  cell.classList.remove('squeeze-1','squeeze-2','squeeze-3');
-  let cls = '';
-  if (text.length <= 3)      cls = '';
-  else if (text.length <= 4) cls = 'squeeze-1';
-  else if (text.length <= 6) cls = 'squeeze-2';
-  else                       cls = 'squeeze-3';
-  if (cls) cell.classList.add(cls);
-}
+// fitCell is no longer needed because each sub-cell holds at most 2 chars,
+// but we keep it as a no-op so older code paths don't error.
+function fitCell(_cell) {}
 
 function recalcAllCAL() {
   const p = getCurrent(); if (!p) return;
   SECTIONS.forEach(sec => {
-    for (let i=0; i<16; i++) {
+    for (let i = 0; i < 16; i++) {
       if (p.sections[sec].missing[i]) continue;
-      const cal = calcCAL(p.sections[sec].PD[i], p.sections[sec].GM[i]);
+      const cal = calcCALArr(p.sections[sec].PD[i], p.sections[sec].GM[i]);
       p.sections[sec].CAL[i] = cal;
-      const cell = document.querySelector(`[data-section="${sec}"][data-row="CAL"][data-idx="${i}"]`);
-      if (cell) { cell.textContent = cal; fitCell(cell); }
-      // Also fit the PD and GM cells (in case they were loaded with long values)
-      ['PD','GM'].forEach(k => {
-        const c = document.querySelector(`[data-section="${sec}"][data-row="${k}"][data-idx="${i}"]`);
-        if (c) fitCell(c);
-      });
+      for (let j = 0; j < 3; j++) {
+        const cell = document.querySelector(
+          `.site-cell[data-section="${sec}"][data-row="CAL"][data-idx="${i}"][data-site="${j}"]`);
+        if (cell) cell.textContent = (cal[j] == null) ? '' : String(cal[j]);
+      }
     }
   });
 }
@@ -1392,7 +1939,8 @@ function cycleToothState(sec, idx) {
     sd.missing[idx] = nextMissing;
     sd.implant[idx] = nextImplant;
     if (nextMissing) {
-      ['PD','GM','CAL','F','M'].forEach(k => sd[k][idx] = '');
+      ['PD','GM','CAL'].forEach(k => sd[k][idx] = [null,null,null]);
+      sd.F[idx] = ''; sd.M[idx] = '';
       sd.Bl[idx] = [0,0,0];
       sd.Pl[idx] = [0,0,0];
     }
@@ -1479,6 +2027,13 @@ function openPatient(id) {
   currentId = id;
   buildChart();
   showView('editor');
+  const p = getCurrent();
+  if (p && p.aiReviewing) {
+    setTimeout(() => { highlightAIcells(p.aiCells); insertReviewBanner(); }, 50);
+  } else {
+    const b = document.getElementById('review-banner');
+    if (b) b.remove();
+  }
 }
 
 function deleteCurrent() {
@@ -1640,6 +2195,7 @@ function exportAll() {
   downloadJSON(payload, `kbperio_backup_${todayStr()}.json`);
   setMetaVal({ ...getMeta(), lastBackup: Date.now() });
   updateBackupStatus();
+  toast(`Backup saved — <strong>${patients.length}</strong> record${patients.length!==1?'s':''} exported.`, 'success');
 }
 
 function exportCurrent() {
@@ -1653,6 +2209,7 @@ function exportCurrent() {
   };
   const safeName = (p.info.patientName || 'patient').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
   downloadJSON(payload, `${safeName}_${todayStr()}.json`);
+  toast('Patient exported as JSON.', 'success');
 }
 
 function importBackup(file) {
@@ -1724,9 +2281,7 @@ function doImport(incoming, mode) {
   savePatients();
   renderPatientList();
   updateBackupStatus();
-  showModal('Import complete', `${incoming.length} record${incoming.length !== 1 ? 's' : ''} processed. Your library now has ${patients.length} patient${patients.length !== 1 ? 's' : ''}.`, '', [
-    { label: 'OK', primary: true, onclick: closeModal }
-  ]);
+  toast(`Import complete — <strong>${incoming.length}</strong> record${incoming.length !== 1 ? 's' : ''} processed. Library now has ${patients.length} patient${patients.length !== 1 ? 's' : ''}.`, 'success');
 }
 
 // Wire up the import file input
@@ -1773,6 +2328,508 @@ function closeModal() {
 document.getElementById('modal-backdrop').addEventListener('click', e => {
   if (e.target.id === 'modal-backdrop') closeModal();
 });
+
+
+// =====================================================================
+//                          GEMINI AI INTEGRATION
+// =====================================================================
+const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+
+function apiKeyStorageKey() {
+  return 'kbperio_gemini_key_' + (currentUser ? currentUser.key : 'anon');
+}
+function getApiKey() {
+  return localStorage.getItem(apiKeyStorageKey()) || '';
+}
+function setApiKey(k) {
+  if (k) localStorage.setItem(apiKeyStorageKey(), k);
+  else   localStorage.removeItem(apiKeyStorageKey());
+}
+
+// ---- Settings modal ----
+function openSettings() {
+  const key = getApiKey();
+  const masked = key ? key.slice(0,4) + '••••••••' + key.slice(-4) : '';
+  const body = `
+    <p style="margin:0 0 4px;color:var(--ink-soft);font-size:13.5px;">
+      Paste your personal Gemini API key here to enable AI chart scanning.
+      The key is stored only on this device and never shared.
+    </p>
+    <div class="privacy-note">
+      <strong>How to get a free key:</strong>
+      Open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>,
+      sign in with any Google account, click <strong>"Create API key"</strong>, copy the key, and paste it below.
+      The free tier allows ~250 chart scans per day at no cost.
+    </div>
+    <label class="fld-label">Gemini API key</label>
+    <input id="api-key-input" class="fld-input" type="password" placeholder="${masked || 'AIzaSy...'}" autocomplete="off" spellcheck="false">
+    <div class="test-status" id="test-status"></div>
+    <div class="privacy-note" style="margin-top:14px;">
+      <strong>Privacy notice:</strong>
+      When you scan a chart, the cropped image (which you control — patient info should be cropped out)
+      is sent to Google's Gemini servers for analysis. Patient names, civil IDs, and other personal
+      data stay only on your device. Google's free tier may use your prompts to improve their models —
+      if your clinic has strict privacy requirements, do not enable AI scanning for real patient charts.
+    </div>
+  `;
+  const buttons = [
+    { label: 'Remove key', danger: true, onclick: () => {
+        if (confirm('Remove the API key from this device?')) {
+          setApiKey('');
+          closeModal();
+        }
+      } },
+    { label: 'Test', onclick: testApiKey },
+    { label: 'Save', primary: true, onclick: () => {
+        const v = document.getElementById('api-key-input').value.trim();
+        if (v) setApiKey(v);
+        closeModal();
+      } }
+  ];
+  showModal('Settings · AI Scanning', '', body, buttons);
+  setTimeout(() => {
+    const inp = document.getElementById('api-key-input');
+    if (inp) inp.focus();
+  }, 50);
+}
+
+async function testApiKey() {
+  const inp = document.getElementById('api-key-input');
+  const status = document.getElementById('test-status');
+  const key = inp.value.trim() || getApiKey();
+  if (!key) {
+    status.className = 'test-status err';
+    status.textContent = 'Enter a key first.';
+    return;
+  }
+  status.className = 'test-status';
+  status.textContent = 'Testing…';
+  try {
+    const res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(key)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: 'Reply with the single word OK.' }] }],
+        generationConfig: { maxOutputTokens: 8 }
+      })
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      status.className = 'test-status err';
+      if (res.status === 400 || res.status === 401 || res.status === 403)
+        status.textContent = '✕ Key invalid. Check that you copied it correctly.';
+      else if (res.status === 429)
+        status.textContent = '✕ Rate limit hit. Try again in a minute.';
+      else
+        status.textContent = `✕ Error ${res.status}: ${txt.slice(0, 120)}`;
+      return;
+    }
+    status.className = 'test-status ok';
+    status.textContent = '✓ Connected to Gemini successfully.';
+  } catch (err) {
+    status.className = 'test-status err';
+    status.textContent = '✕ Network error: ' + err.message;
+  }
+}
+
+// ---- The structured prompt + schema ----
+const SCAN_PROMPT = `You are reading a periodontal charting form. The cropped image contains a grid with 4 horizontal sections, each a row of 16 tooth-columns:
+
+Section 1 (top): MAXILLARY BUCCAL view. Teeth left→right: 18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28
+Section 2: MAXILLARY PALATAL view. Same teeth in same order.
+Section 3: MANDIBULAR BUCCAL view. Teeth left→right: 48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38
+Section 4 (bottom): MANDIBULAR LINGUAL view. Same teeth in same order.
+
+Each section has labelled rows: #, PD, GM, CAL, F, M, Bl, Pl. The PD, GM, and CAL rows each contain 3 readings per tooth (distal, mid-buccal, mesial).
+
+For EACH of the 16 tooth columns in EACH section, extract:
+- PD (probing depth): a 3-character string. Each character is a single digit 0-9 representing the depth in mm at that site (e.g., "322" = distal 3, mid 2, mesial 2). For rare 2-digit values (10mm or more), use the 1's digit only (cap at "9"). Empty string "" if blank.
+- GM (gingival margin): a string of three signed single-digit values. Each is one digit from -9 to 9. Format examples: "000" (no recession), "-1-1-1" (-1 at all sites), "010" (1mm at mid), "-100" (-1 at distal, 0 elsewhere). Empty string "" if blank.
+- Bl (bleeding): array of three integers [0 or 1] for distal/mid/mesial sites. 1 if a red dot is present at that site.
+- Pl (plaque): array of three integers [0 or 1] for distal/mid/mesial sites. 1 if a yellow/orange dot is present.
+- missing: 1 if the cell has a diagonal slash through it (tooth not present), else 0.
+
+Important rules:
+- If the entire column has no readings and a diagonal slash, set missing=1 and leave PD/GM as "" and Bl/Pl as [0,0,0].
+- If you cannot clearly read a value, return "" rather than guessing.
+- All four sections MUST return arrays of exactly 16 items.
+
+Return ONLY a JSON object matching the response schema. No extra commentary.`;
+
+function sectionSchema() {
+  return {
+    type: 'OBJECT',
+    properties: {
+      PD: { type: 'ARRAY', items: { type: 'STRING' } },
+      GM: { type: 'ARRAY', items: { type: 'STRING' } },
+      Bl: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'INTEGER' } } },
+      Pl: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'INTEGER' } } },
+      missing: { type: 'ARRAY', items: { type: 'INTEGER' } }
+    },
+    required: ['PD','GM','Bl','Pl','missing']
+  };
+}
+
+async function callGemini(base64Image, mimeType) {
+  const key = getApiKey();
+  if (!key) throw new Error('NO_API_KEY');
+
+  const body = {
+    contents: [{
+      parts: [
+        { text: SCAN_PROMPT },
+        { inline_data: { mime_type: mimeType, data: base64Image } }
+      ]
+    }],
+    generationConfig: {
+      temperature: 0.1,
+      responseMimeType: 'application/json',
+      responseSchema: {
+        type: 'OBJECT',
+        properties: {
+          max_b: sectionSchema(),
+          max_p: sectionSchema(),
+          mand_b: sectionSchema(),
+          mand_l: sectionSchema()
+        },
+        required: ['max_b','max_p','mand_b','mand_l']
+      }
+    }
+  };
+
+  const res = await fetch(`${GEMINI_ENDPOINT}?key=${encodeURIComponent(key)}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+
+  if (!res.ok) {
+    const txt = await res.text();
+    if (res.status === 429) throw new Error('RATE_LIMIT');
+    if (res.status === 400 || res.status === 401 || res.status === 403) throw new Error('INVALID_KEY');
+    throw new Error('API_ERROR: HTTP ' + res.status + ' — ' + txt.slice(0, 200));
+  }
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('NO_CONTENT');
+  return JSON.parse(text);
+}
+
+// =====================================================================
+//                          SCAN FLOW (with crop)
+// =====================================================================
+let _scanState = {
+  imageDataUrl: null,
+  imageNaturalW: 0,
+  imageNaturalH: 0,
+  cropPct: { x: 5, y: 12, w: 90, h: 80 }   // initial crop box as % of image
+};
+
+function showScanStep(name) {
+  ['upload','crop','processing'].forEach(s => {
+    document.getElementById('scan-step-' + s).classList.toggle('active', s === name);
+  });
+}
+
+function handleScan(file) {
+  if (!file.type.startsWith('image/')) { alert('Please select an image file.'); return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    _scanState.imageDataUrl = ev.target.result;
+    showScanStep('crop');
+    const img = document.getElementById('crop-img');
+    img.onload = () => {
+      _scanState.imageNaturalW = img.naturalWidth;
+      _scanState.imageNaturalH = img.naturalHeight;
+      // Initial crop box: 90% of image, centered
+      _scanState.cropPct = { x: 5, y: 12, w: 90, h: 80 };
+      applyCropBoxFromState();
+      setupCropDragging();
+    };
+    img.src = _scanState.imageDataUrl;
+  };
+  reader.readAsDataURL(file);
+}
+
+function applyCropBoxFromState() {
+  const box = document.getElementById('crop-box');
+  const c = _scanState.cropPct;
+  box.style.left   = c.x + '%';
+  box.style.top    = c.y + '%';
+  box.style.width  = c.w + '%';
+  box.style.height = c.h + '%';
+}
+
+function setupCropDragging() {
+  const frame = document.getElementById('crop-frame');
+  const box   = document.getElementById('crop-box');
+
+  // Removes any previously-installed listeners by replacing the box with a clone
+  const newBox = box.cloneNode(true);
+  box.parentNode.replaceChild(newBox, box);
+
+  let mode = null;       // 'move' | 'nw' | 'ne' | 'sw' | 'se' | null
+  let startX = 0, startY = 0;
+  let startCrop = null;
+  let frameRect = null;
+
+  function ptr(e) {
+    if (e.touches && e.touches[0]) return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+    return { x: e.clientX, y: e.clientY };
+  }
+
+  function onDown(e) {
+    const handle = e.target.dataset && e.target.dataset.handle;
+    mode = handle || 'move';
+    const p = ptr(e);
+    startX = p.x; startY = p.y;
+    startCrop = { ..._scanState.cropPct };
+    frameRect = frame.getBoundingClientRect();
+    e.preventDefault();
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('mouseup', onUp);
+    window.addEventListener('touchend', onUp);
+  }
+
+  function onMove(e) {
+    if (!mode || !frameRect) return;
+    e.preventDefault();
+    const p = ptr(e);
+    const dxPct = ((p.x - startX) / frameRect.width)  * 100;
+    const dyPct = ((p.y - startY) / frameRect.height) * 100;
+    let { x, y, w, h } = startCrop;
+    const min = 5;
+
+    if (mode === 'move') {
+      x = Math.max(0, Math.min(100 - w, x + dxPct));
+      y = Math.max(0, Math.min(100 - h, y + dyPct));
+    } else if (mode === 'nw') {
+      const nx = Math.max(0, Math.min(x + w - min, x + dxPct));
+      const ny = Math.max(0, Math.min(y + h - min, y + dyPct));
+      w = w + (x - nx); h = h + (y - ny); x = nx; y = ny;
+    } else if (mode === 'ne') {
+      const nw = Math.max(min, Math.min(100 - x, w + dxPct));
+      const ny = Math.max(0, Math.min(y + h - min, y + dyPct));
+      h = h + (y - ny); w = nw; y = ny;
+    } else if (mode === 'sw') {
+      const nx = Math.max(0, Math.min(x + w - min, x + dxPct));
+      const nh = Math.max(min, Math.min(100 - y, h + dyPct));
+      w = w + (x - nx); x = nx; h = nh;
+    } else if (mode === 'se') {
+      w = Math.max(min, Math.min(100 - x, w + dxPct));
+      h = Math.max(min, Math.min(100 - y, h + dyPct));
+    }
+    _scanState.cropPct = { x, y, w, h };
+    applyCropBoxFromState();
+  }
+
+  function onUp() {
+    mode = null;
+    window.removeEventListener('mousemove', onMove);
+    window.removeEventListener('touchmove', onMove);
+    window.removeEventListener('mouseup', onUp);
+    window.removeEventListener('touchend', onUp);
+  }
+
+  newBox.addEventListener('mousedown', onDown);
+  newBox.addEventListener('touchstart', onDown, { passive: false });
+}
+
+function resetCrop() {
+  _scanState.cropPct = { x: 5, y: 12, w: 90, h: 80 };
+  applyCropBoxFromState();
+}
+
+function cancelScan() {
+  _scanState.imageDataUrl = null;
+  document.getElementById('file-input').value = '';
+  showScanStep('upload');
+  showView('home');
+}
+
+// Crop the image to a canvas, downsize for transmission, return base64 + mime
+async function getCroppedImage() {
+  const img = new Image();
+  img.src = _scanState.imageDataUrl;
+  await new Promise(r => { img.onload = r; });
+  const c = _scanState.cropPct;
+  const sx = img.naturalWidth  * c.x / 100;
+  const sy = img.naturalHeight * c.y / 100;
+  const sw = img.naturalWidth  * c.w / 100;
+  const sh = img.naturalHeight * c.h / 100;
+
+  // Downsize so the longest side is ~1600px max
+  const maxSide = 1600;
+  const scale = Math.min(1, maxSide / Math.max(sw, sh));
+  const dw = Math.round(sw * scale);
+  const dh = Math.round(sh * scale);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = dw; canvas.height = dh;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, dw, dh);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+  return {
+    base64: dataUrl.split(',')[1],
+    mime: 'image/jpeg',
+    dataUrl: dataUrl
+  };
+}
+
+async function confirmCropAndScan() {
+  if (!getApiKey()) {
+    showModal('AI key needed',
+      'You need a Gemini API key before AI scanning can run.',
+      '<p style="font-size:13px;color:var(--ink-soft);margin:8px 0 0;">Click the ⚙ icon in the top bar to set one up — it\'s free and takes about 2 minutes.</p>',
+      [
+        { label: 'Cancel', onclick: closeModal },
+        { label: 'Open settings', primary: true, onclick: () => { closeModal(); openSettings(); } }
+      ]
+    );
+    return;
+  }
+
+  showScanStep('processing');
+  const progress = document.getElementById('scan-progress-text');
+  progress.textContent = 'Preparing your cropped image…';
+
+  try {
+    const cropped = await getCroppedImage();
+    progress.textContent = 'Sending to Gemini AI (this usually takes 5–15 seconds)…';
+    const parsed = await callGemini(cropped.base64, cropped.mime);
+    progress.textContent = 'Building your editable chart…';
+    createPatientFromScan(parsed, cropped.dataUrl);
+  } catch (err) {
+    let title = 'Scan failed';
+    let msg = '';
+    const m = err.message || '';
+    if (m === 'NO_API_KEY') {
+      title = 'AI key needed';
+      msg = 'Please set your Gemini API key in Settings.';
+    } else if (m === 'RATE_LIMIT') {
+      title = 'Daily limit reached';
+      msg = 'You\'ve hit Gemini\'s free-tier daily limit (~250 scans/day for Flash). Try again tomorrow, or transcribe this chart manually.';
+    } else if (m === 'INVALID_KEY') {
+      title = 'Invalid API key';
+      msg = 'The key in Settings is rejected. Open settings and check it.';
+    } else if (m === 'NO_CONTENT') {
+      msg = 'Gemini didn\'t return any data — the photo may be too blurry or the crop too tight. Try again.';
+    } else {
+      msg = 'Something went wrong while talking to the AI.';
+    }
+    showModal(title, msg, `<pre style="font-size:11px;color:var(--ink-soft);white-space:pre-wrap;background:var(--paper-2);padding:8px;border-radius:6px;margin-top:8px;">${escapeHtml(m)}</pre>`, [
+      { label: 'Back', onclick: () => { closeModal(); showScanStep('crop'); } },
+      { label: 'Open settings', primary: true, onclick: () => { closeModal(); openSettings(); } }
+    ]);
+  }
+}
+
+function createPatientFromScan(parsed, croppedDataUrl) {
+  const p = makeEmptyPatient();
+
+  // Merge AI-extracted readings into the empty patient (with conversion to sub-cell arrays)
+  const sectionKeys = ['max_b','max_p','mand_b','mand_l'];
+  const aiCells = [];
+  sectionKeys.forEach(key => {
+    if (!parsed[key]) return;
+    const src = parsed[key];
+    const dst = p.sections[key];
+    for (let i = 0; i < 16; i++) {
+      const pdv = (src.PD && src.PD[i]) || '';
+      const gmv = (src.GM && src.GM[i]) || '';
+      const bl  = (src.Bl && src.Bl[i]) || [0,0,0];
+      const pl  = (src.Pl && src.Pl[i]) || [0,0,0];
+      const ms  = (src.missing && src.missing[i]) ? 1 : 0;
+
+      dst.missing[i] = ms;
+      if (!ms) {
+        // Convert string format ("322" or "-1-1-1") to array of 3 numbers
+        const pdArr = migrateReadingsString(pdv);
+        const gmArr = migrateReadingsString(gmv);
+        const calArr = calcCALArr(pdArr, gmArr);
+        dst.PD[i]  = pdArr;
+        dst.GM[i]  = gmArr;
+        dst.CAL[i] = calArr;
+        dst.Bl[i] = (bl.length === 3) ? bl.map(n => n?1:0) : [0,0,0];
+        dst.Pl[i] = (pl.length === 3) ? pl.map(n => n?1:0) : [0,0,0];
+        // Per-site AI markers
+        for (let j = 0; j < 3; j++) {
+          if (pdArr[j] != null) aiCells.push({ sec: key, row: 'PD', idx: i, site: j });
+          if (gmArr[j] != null) aiCells.push({ sec: key, row: 'GM', idx: i, site: j });
+        }
+      }
+    }
+  });
+  p._sitesMigrated = true;
+
+  // Save the cropped image as the scan reference
+  p.scanImage = croppedDataUrl;
+  p.aiReviewing = true;
+  p.aiCells = aiCells;
+
+  patients.unshift(p);
+  currentId = p.id;
+  savePatients();
+  buildChart();
+  showView('editor');
+  // After build, highlight the AI cells
+  setTimeout(() => highlightAIcells(p.aiCells), 50);
+  // Show review banner
+  setTimeout(insertReviewBanner, 50);
+  showScanStep('upload');   // reset for next time
+}
+
+function highlightAIcells(cells) {
+  if (!cells) return;
+  cells.forEach(c => {
+    let el;
+    if (c.site != null) {
+      el = document.querySelector(
+        `.site-cell[data-section="${c.sec}"][data-row="${c.row}"][data-idx="${c.idx}"][data-site="${c.site}"]`);
+    } else {
+      // Legacy whole-cell highlight — promote to all sub-cells
+      for (let j = 0; j < 3; j++) {
+        const sc = document.querySelector(
+          `.site-cell[data-section="${c.sec}"][data-row="${c.row}"][data-idx="${c.idx}"][data-site="${j}"]`);
+        if (sc) sc.classList.add('ai-filled');
+      }
+      return;
+    }
+    if (el) el.classList.add('ai-filled');
+  });
+}
+
+function insertReviewBanner() {
+  if (document.getElementById('review-banner')) return;
+  const p = getCurrent();
+  if (!p || !p.aiReviewing) return;
+  const banner = document.createElement('div');
+  banner.id = 'review-banner';
+  banner.className = 'review-banner';
+  banner.innerHTML = `
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
+    <div><strong>AI-extracted readings highlighted below.</strong> Verify each value against the photo before saving. Tap any cell to edit.</div>
+    <button onclick="confirmReview()">I've verified — finish review</button>
+  `;
+  const editorView = document.getElementById('view-editor');
+  const editorBar = editorView.querySelector('.editor-bar');
+  editorBar.parentNode.insertBefore(banner, editorBar.nextSibling);
+}
+
+function confirmReview() {
+  const p = getCurrent();
+  if (!p) return;
+  p.aiReviewing = false;
+  p.aiCells = [];
+  scheduleSave();
+  document.querySelectorAll('.site-cell.ai-filled, .ai-filled').forEach(el => el.classList.remove('ai-filled'));
+  const banner = document.getElementById('review-banner');
+  if (banner) banner.remove();
+}
 
 // =====================================================================
 //                    SUPERVISOR SIGNATURE CONFIRMATION
@@ -1894,10 +2951,19 @@ function signOut() {
 
 function renderUserChip() {
   const chip = document.getElementById('user-chip');
-  if (!currentUser) { chip.style.display = 'none'; return; }
+  const gear = document.getElementById('topbar-gear');
+  const help = document.getElementById('topbar-help');
+  if (!currentUser) {
+    chip.style.display = 'none';
+    gear.style.display = 'none';
+    help.style.display = 'none';
+    return;
+  }
   document.getElementById('user-avatar').textContent = getInitials(currentUser);
   document.getElementById('user-name').textContent = `Dr. ${currentUser.firstName} ${currentUser.lastName}`;
   chip.style.display = 'flex';
+  gear.style.display = 'flex';
+  help.style.display = 'flex';
 }
 
 function renderRecentUsers() {
@@ -1944,9 +3010,242 @@ function enterApp() {
   loadPatients();
   showView('home');
   updateBackupStatus();
+  // First sign-in for this user on this device? Show welcome.
+  if (!hasSeenWelcome()) {
+    setTimeout(showWelcome, 300);
+  }
 }
 
 // =====================================================================
+
+// =====================================================================
+//                          TOAST  NOTIFICATIONS
+// =====================================================================
+function toast(msg, type) {
+  type = type || 'info';
+  const stack = document.getElementById('toast-stack');
+  if (!stack) return;
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  const icon = type === 'success'
+    ? '<svg class="toast-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>'
+    : type === 'error'
+    ? '<svg class="toast-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 6L6 18M6 6l12 12"/></svg>'
+    : '<svg class="toast-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
+  t.innerHTML = icon + '<div class="toast-msg">' + msg + '</div>';
+  stack.appendChild(t);
+  setTimeout(() => {
+    t.classList.add('fading');
+    setTimeout(() => t.remove(), 300);
+  }, 3500);
+}
+
+// =====================================================================
+//                          HELP MODAL
+// =====================================================================
+function openHelp() {
+  const body = `
+    <div class="help-modal-content">
+      <div class="help-section">
+        <h4><span class="help-emoji">📋</span>Getting started</h4>
+        <p><strong>New Patient</strong> opens a fresh chart. Click any cell to start typing.</p>
+        <p><strong>Scan Paper</strong> uploads a photo of a handwritten chart and uses AI to read the numbers (you crop the image to keep patient info private).</p>
+        <p>All your patients appear as cards on the Home page, sorted by most recent.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">🦷</span>Tooth states</h4>
+        <p>Click any <strong>tooth number</strong> (e.g. <code>17</code>) to cycle through three states:</p>
+        <p>1. <strong>Natural</strong> — normal tooth, all cells editable.</p>
+        <p>2. <strong>Implant</strong> — shows a small blue <code>I</code> next to the number. Still editable for peri-implant probing.</p>
+        <p>3. <strong>Missing</strong> — red ✕ through the column, all values cleared. The tooth is excluded from BI/PI calculations.</p>
+        <p>Buccal and palatal/lingual views are linked — marking a tooth missing on one side does the same on the other.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">📏</span>Measurements</h4>
+        <p><code>PD</code> is probing depth, <code>GM</code> is gingival margin, <code>CAL</code> is clinical attachment loss.</p>
+        <p><strong>CAL is auto-calculated</strong> as <code>PD + GM</code> per site. You don't enter it manually.</p>
+        <p>GM can be negative (recession) — type <code>-1-1-1</code> for example. Cells auto-shrink the font if numbers are long.</p>
+        <p>The <code>F</code>, <code>M</code> rows (furcation, mobility) are free text — enter <code>1</code>, <code>2</code>, etc.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">🔴</span>Bleeding &amp; plaque</h4>
+        <p>Click the small dots in the <code>Bl</code> row to mark <strong>bleeding sites</strong> (red).</p>
+        <p>Click the dots in the <code>Pl</code> row to mark <strong>plaque sites</strong> (yellow).</p>
+        <p><strong>BI%</strong> and <strong>PI%</strong> update live, calculated as <code>dots ÷ (charted teeth × 6) × 100</code>.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">🤖</span>AI scanning</h4>
+        <p>Click the <strong>⚙ gear icon</strong> to paste your free Gemini API key (one-time setup, see prompt for instructions).</p>
+        <p>Then use <strong>Scan Paper</strong>: upload photo → drag crop box around just the chart grid → click <strong>Scan with AI</strong>.</p>
+        <p>AI-extracted values appear in <strong>gold-highlighted cells</strong>. Verify each one, then click <strong>"I've verified"</strong> in the banner.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">💾</span>Saving &amp; backup</h4>
+        <p>Every change <strong>auto-saves</strong> to your browser (look for the green "Saved" dot in the editor toolbar).</p>
+        <p><strong>Print / PDF</strong> in the editor toolbar prints or saves a clean PDF (prompts for supervisor signature first).</p>
+        <p><strong>Export</strong> downloads one patient as a JSON file. <strong>Export all</strong> (Home page) backs up everything.</p>
+        <p><strong>Import backup</strong> restores from a JSON file — useful for moving between devices.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">🔒</span>Privacy &amp; users</h4>
+        <p>All data lives in your browser, on your device only. Nothing leaves unless <em>you</em> export.</p>
+        <p>Each person who signs in on this device has their own private workspace, separated by name.</p>
+        <p>Click the avatar in the top-right to sign out and switch users.</p>
+      </div>
+
+      <div class="help-section">
+        <h4><span class="help-emoji">⌨️</span>Tips</h4>
+        <p>Press <span class="kbd">Tab</span> to move between cells quickly while charting.</p>
+        <p>Press <span class="kbd">Esc</span> to close any popup.</p>
+        <p>Press <span class="kbd">Ctrl</span>+<span class="kbd">P</span> (or <span class="kbd">⌘</span>+<span class="kbd">P</span>) in the editor for the print dialog.</p>
+      </div>
+    </div>
+  `;
+  showModal('Quick guide', '', body, [
+    { label: 'Got it', primary: true, onclick: closeModal }
+  ]);
+}
+
+// =====================================================================
+//                          WELCOME FLOW (first sign-in)
+// =====================================================================
+function welcomeKey() { return 'kbperio_welcome_seen_' + (currentUser ? currentUser.key : 'anon'); }
+function hasSeenWelcome() { return localStorage.getItem(welcomeKey()) === '1'; }
+function markWelcomeSeen() { localStorage.setItem(welcomeKey(), '1'); }
+
+function showWelcome() {
+  const first = currentUser ? currentUser.firstName : '';
+  const body = `
+    <p style="margin:0 0 14px;font-size:14px;color:var(--ink-soft);line-height:1.55;">
+      Welcome to your private workspace, <strong>Dr. ${escapeHtml(first)}</strong>.
+      Everything you record here stays in your browser unless you export it.
+    </p>
+    <div class="help-section" style="padding-top:0;">
+      <h4><span class="help-emoji">⚡</span>The basics</h4>
+      <p><strong>New Patient</strong> — start a fresh chart. Click any cell to type.</p>
+      <p><strong>Scan Paper</strong> — upload a photo and AI reads it for you (requires a free Gemini key, set up in ⚙ Settings).</p>
+      <p><strong>⚙ Settings</strong> — your AI key, stored on this device only.</p>
+      <p><strong>? Help</strong> — the full guide, always accessible in the top bar.</p>
+    </div>
+    <p style="margin:14px 0 0;font-size:12.5px;color:var(--ink-soft);">
+      <strong>Tip:</strong> If you'd like to see how a filled-out chart looks, click "Try a sample chart" on the Home page.
+    </p>
+  `;
+  showModal('Welcome, Dr. ' + escapeHtml(first), '', body, [
+    { label: 'Show me the help guide', onclick: () => { closeModal(); openHelp(); } },
+    { label: "Let's go", primary: true, onclick: closeModal }
+  ]);
+  markWelcomeSeen();
+}
+
+// =====================================================================
+//                          DEMO / SAMPLE PATIENT
+// =====================================================================
+function createDemoPatient() {
+  const p = makeEmptyPatient();
+  const u = currentUser ? `Dr. ${currentUser.firstName} ${currentUser.lastName}` : 'Dr. Demo';
+  p.info = {
+    date: new Date().toLocaleDateString('en-GB'),
+    age: '47 yrs',
+    residentName: u,
+    medicalHistory: 'Controlled hypertension; non-smoker',
+    patientName: 'Sample Patient (demo)',
+    civilId: '———',
+    diagnosis: 'Stage II periodontitis, Grade B — generalized (sample)',
+    supervisor: 'Dr. Supervising'
+  };
+  p.treatmentType = 'pre';
+
+  // Helper that takes per-site arrays directly
+  const set = (sec, missing, implant, PD, GM, Bl, Pl) => {
+    const s = p.sections[sec];
+    s.missing = missing;
+    s.implant = implant;
+    s.PD  = PD;
+    s.GM  = GM;
+    s.CAL = PD.map((row, i) => calcCALArr(row, GM[i]));
+    s.Bl  = Bl;
+    s.Pl  = Pl;
+  };
+  // Shorthand to build a PD row from a digit string ("423" → [4,2,3])
+  const pd = s => [s.charCodeAt(0)-48, s.charCodeAt(1)-48, s.charCodeAt(2)-48];
+  const E  = [null,null,null];
+
+  set('max_b',
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
+    [0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],
+    [E, pd('423'), pd('323'), pd('323'), pd('322'), pd('523'), pd('322'), pd('322'),
+     pd('322'), pd('322'), pd('423'), pd('323'), E, pd('323'), pd('323'), E],
+    [E, [0,0,0], [0,0,0], [0,0,0], [0,0,0], [-1,-1,-1], [0,0,0], [0,0,0],
+     [0,0,0], [0,0,0], [-1,-1,-1], [0,0,0], E, [0,0,0], [0,0,0], E],
+    [[0,0,0],[1,0,1],[0,1,0],[0,0,0],[0,1,0],[1,1,1],[0,1,0],[1,0,0],
+     [0,0,1],[0,0,0],[0,1,1],[1,0,0],[0,0,0],[1,0,1],[0,1,0],[0,0,0]],
+    [[0,0,0],[1,1,0],[0,1,1],[0,0,0],[0,0,1],[1,0,1],[0,1,0],[0,0,0],
+     [0,0,0],[0,0,0],[0,1,0],[0,1,1],[0,0,0],[1,1,0],[0,0,1],[0,0,0]]
+  );
+  set('max_p',
+    [1,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
+    [0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0],
+    [E, pd('322'), pd('423'), pd('322'), pd('322'), pd('423'), pd('322'), pd('322'),
+     pd('322'), pd('322'), pd('423'), pd('423'), E, pd('322'), pd('322'), E],
+    [E, [0,0,0], [0,0,0], [0,0,0], [0,0,0], [-1,-1,-1], [0,0,0], [0,0,0],
+     [0,0,0], [0,0,0], [-1,-1,-1], [0,0,0], E, [0,0,0], [0,0,0], E],
+    [[0,0,0],[0,1,0],[1,1,0],[0,0,0],[0,1,0],[0,1,1],[0,0,0],[0,0,1],
+     [1,0,0],[0,0,0],[0,1,0],[0,0,1],[0,0,0],[0,1,1],[1,0,0],[0,0,0]],
+    [[0,0,0],[0,1,0],[1,0,0],[0,0,0],[0,0,1],[0,1,0],[0,0,0],[0,0,0],
+     [0,0,0],[0,0,0],[0,1,1],[0,1,0],[0,0,0],[1,0,0],[0,1,0],[0,0,0]]
+  );
+  set('mand_b',
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [E, pd('423'), pd('322'), pd('322'), pd('322'), pd('322'), pd('322'), pd('322'),
+     pd('322'), pd('322'), pd('322'), pd('322'), pd('322'), pd('423'), pd('423'), E],
+    [E, [-1,-1,-1], [0,0,0], [0,0,0], [0,0,0], [0,0,0], [0,0,0], [0,0,0],
+     [0,0,0], [0,0,0], [0,0,0], [0,0,0], [0,0,0], [-1,-1,-1], [-1,-1,-1], E],
+    [[0,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,0],[0,0,0],[0,1,0],[0,1,0],
+     [0,1,0],[0,0,0],[0,0,0],[0,0,0],[0,1,0],[1,1,1],[1,0,1],[0,0,0]],
+    [[0,0,0],[1,1,0],[0,1,0],[0,0,1],[1,0,0],[0,0,0],[0,1,1],[1,1,0],
+     [0,1,1],[0,0,0],[0,0,0],[0,0,0],[0,1,0],[1,0,1],[0,1,0],[0,0,0]]
+  );
+  set('mand_l',
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+    [E, pd('322'), pd('322'), pd('322'), pd('322'), pd('322'), pd('322'), pd('322'),
+     pd('322'), pd('322'), pd('322'), pd('322'), pd('322'), pd('423'), pd('422'), E],
+    [E, [-1,-1,-1], [0,0,0], [0,0,0], [0,0,0], [0,0,0], [0,0,0], [0,0,0],
+     [0,0,0], [0,0,0], [0,0,0], [0,0,0], [0,0,0], [-1,-1,-1], [-1,-1,-1], E],
+    [[0,0,0],[0,1,1],[0,0,0],[0,0,0],[0,1,0],[0,0,0],[1,0,0],[1,1,1],
+     [1,1,1],[1,0,0],[0,0,0],[0,1,0],[0,0,0],[1,1,0],[0,1,1],[0,0,0]],
+    [[0,0,0],[0,1,1],[0,0,0],[0,0,0],[0,1,0],[0,0,0],[1,0,1],[1,1,0],
+     [0,1,1],[0,1,0],[0,0,0],[0,1,0],[0,0,0],[0,1,1],[0,1,0],[0,0,0]]
+  );
+
+  p._sitesMigrated = true;
+  patients.unshift(p);
+  currentId = p.id;
+  savePatients();
+  buildChart();
+  showView('editor');
+  toast('Demo chart created. Explore freely — delete it anytime.', 'success');
+}
+
+// =====================================================================
+//                          KEYBOARD SHORTCUTS
+// =====================================================================
+document.addEventListener('keydown', e => {
+  // Esc closes any open modal
+  if (e.key === 'Escape') {
+    const m = document.getElementById('modal-backdrop');
+    if (m && m.classList.contains('show')) closeModal();
+  }
+});
+
 // ---------- Boot ----------
 loadCurrentUser();
 if (!currentUser) {
@@ -1955,5 +3254,8 @@ if (!currentUser) {
   enterApp();
 }
 </script>
+<!-- Toast notification stack -->
+<div class="toast-stack" id="toast-stack"></div>
+
 </body>
 </html>
