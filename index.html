@@ -583,15 +583,85 @@
 
   /* ===  PRINT  === */
   @media print {
-    @page { size: A4 portrait; margin: 8mm; }
+    @page { size: A4 portrait; margin: 5mm 6mm; }
     body { background: white; }
     body::before, body::after { display: none; }
-    .topbar, .editor-bar, .scan-image-wrap { display: none !important; }
-    .view { padding: 0 !important; max-width: none; }
-    .chart-paper { box-shadow: none; border: none; padding: 0; overflow: visible; }
-    .chart-inner { min-width: 0; }
-    .site { border-color: transparent !important; box-shadow: none !important; }
+
+    /* Hide all UI chrome */
+    .topbar, .editor-bar, .scan-image-wrap, .review-banner, .toast-stack, .backup-bar, .upload-area { display: none !important; }
+    .view { padding: 0 !important; max-width: none !important; margin: 0 !important; }
+    .chart-paper {
+      box-shadow: none !important;
+      border: none !important;
+      padding: 0 !important;
+      overflow: visible !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+    .chart-inner {
+      min-width: 0 !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+    }
+
+    /* Compressed logo & header block */
+    .chart-logo { margin-bottom: 1px !important; }
+    .chart-logo .kb-logo { width: 70px !important; height: 35px !important; margin: 0 auto !important; }
+    .chart-logo .cap { font-size: 6.5px !important; margin-top: 1px !important; }
+    h1.chart-title { font-size: 11px !important; margin: 2px 0 0 !important; }
+    h2.chart-subtitle { font-size: 10px !important; margin: 0 0 4px !important; }
+
+    /* Treatment type row */
+    table.tx-table { margin: 3px auto 3px !important; }
+    table.tx-table td { padding: 1px 6px !important; font-size: 8.5px !important; }
+    .chk { width: 11px !important; height: 11px !important; margin-right: 4px !important; }
+    .chk.checked::after { width: 7px !important; height: 9px !important; left: 1px !important; top: -1px !important; }
+
+    /* Patient info table */
+    table.info { margin-bottom: 4px !important; }
+    table.info td { padding: 1px 5px !important; height: 13px !important; font-size: 8.5px !important; }
+    table.info td.field { font-size: 12px !important; line-height: 1 !important; }
+
+    /* BI/PI summary */
+    table.bipi { margin-bottom: 3px !important; }
+    table.bipi td { padding: 1px 6px !important; height: 13px !important; font-size: 8.5px !important; }
+    table.bipi td.val { font-size: 12px !important; }
+
+    /* Chart rows compressed */
+    table.chart td { height: 13px !important; font-size: 8.5px !important; }
+    table.chart .row-label { font-size: 7.5px !important; padding-left: 3px !important; width: 28px !important; }
+    table.chart .tnum { height: 14px !important; font-size: 9px !important; }
+    table.chart .tnum .impl-badge { font-size: 9px !important; }
+
+    /* PD/GM/CAL sub-cells */
+    table.chart td.pd, table.chart td.gm, table.chart td.cal { height: 13px !important; }
+    table.chart td.pd .site-cell,
+    table.chart td.cal .site-cell { font-size: 11px !important; }
+    table.chart td.gm .site-cell { font-size: 10px !important; }
+
+    /* Teeth illustrations row — smaller */
+    table.teeth-row td { height: 18px !important; }
+    table.teeth-row svg { width: 14px !important; height: 17px !important; }
+
+    /* Dot rows */
+    td.bipi-cell { height: 12px !important; }
+    .sites { height: 12px !important; }
+    .site {
+      width: 7px !important; height: 7px !important;
+      border-color: transparent !important; box-shadow: none !important;
+    }
+
+    /* Arch / side labels smaller */
+    .arch-label, .side-label { font-size: 9px !important; }
+    .arch-label-text { padding: 2px 0 !important; }
+
+    /* Footer & signature */
+    .footer-legend { font-size: 7.5px !important; padding-top: 3px !important; margin-top: 5px !important; }
+    .signature-line { font-size: 13px !important; margin-top: 4px !important; }
     .signature-line span:focus { outline: none; background: none; }
+
+    /* Force whole chart onto one page */
+    table.chart-wrapper { page-break-inside: avoid !important; break-inside: avoid !important; }
   }
 
   /* ===  RESPONSIVE  === */
