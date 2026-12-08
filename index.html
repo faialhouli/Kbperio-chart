@@ -360,37 +360,56 @@
     text-align: center;
     height: 21px;
     padding: 0;
-    font-size: 11px;
+    font-size: 12px;
+    font-weight: 700;
   }
-  table.chart .row-label { width: 38px; font-weight: 600; font-size: 10.5px; padding-left: 5px; text-align: left; background: white; }
+  table.chart .row-label { width: 38px; font-weight: 700; font-size: 11px; padding-left: 5px; text-align: left; background: white; }
   table.chart .tnum {
-    font-weight: 700; height: 23px; font-size: 11.5px; background: white;
+    font-weight: 800; height: 23px; font-size: 13px; background: white;
     cursor: pointer; user-select: none; position: relative;
     transition: background 0.15s;
   }
   table.chart .tnum:hover { background: var(--paper-2); }
   table.chart .tnum.has-x::before {
     content: "✕"; position: absolute; left: 50%; top: 50%;
-    transform: translate(-50%, -50%); color: var(--bleed); font-size: 14px;
-    font-weight: bold; opacity: 0.85;
+    transform: translate(-50%, -50%); color: var(--bleed); font-size: 16px;
+    font-weight: 900; opacity: 0.9;
   }
   table.chart .tnum.has-x { color: transparent; }
+  /* Implant badge — big blue "I" next to the tooth number */
   table.chart .tnum .impl-badge {
     margin-left: 3px;
     color: var(--accent);
     font-family: var(--sans);
-    font-size: 12px;
+    font-size: 15px;
     font-style: italic;
-    font-weight: 700;
+    font-weight: 800;
     line-height: 1;
     vertical-align: 1px;
+  }
+  /* Remaining root badge — big red "RR" next to the tooth number */
+  table.chart .tnum .rr-badge {
+    margin-left: 3px;
+    color: var(--bleed);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-style: italic;
+    font-weight: 800;
+    line-height: 1;
+    vertical-align: 1px;
+    letter-spacing: -0.5px;
+  }
+  /* Bold for F and M editable cells */
+  table.chart .editable-num {
+    font-weight: 700;
+    font-size: 13px;
   }
 
 
   /* PD / GM / CAL cells split into 3 sub-cells (one per site: distal / mid / mesial) */
   table.chart td.pd, table.chart td.gm, table.chart td.cal {
     padding: 0;
-    height: 21px;
+    height: 26px;
   }
   .sites-row {
     display: flex;
@@ -424,24 +443,41 @@
   }
   /* PD and CAL: up to 2-digit positive integers (max 19) */
   table.chart td.pd .site-cell, table.chart td.cal .site-cell {
-    font-size: 14px;
+    font-size: 17px;
     letter-spacing: 0;
+    font-weight: 700;
   }
   /* GM: single digit (with optional minus sign for recession) */
   table.chart td.gm .site-cell {
-    font-size: 13px;
+    font-size: 15px;
     letter-spacing: 0;
+    font-weight: 700;
   }
   /* CAL sub-cells are display-only (calculated), subtle blue tint */
   table.chart td.cal {
     background: rgba(31, 78, 168, 0.04);
   }
-  /* AI-filled sub-cell highlight (replaces the older whole-cell highlight) */
+  /* RED highlight for PD readings ≥ 4 mm (deep pockets) */
+  .site-cell.pd-high {
+    color: var(--bleed) !important;
+  }
+  /* AI-filled sub-cell highlight — subtle gold tint so user knows AI put this value and should verify */
   .site-cell.ai-filled {
-    background: rgba(242, 194, 0, 0.22);
-    box-shadow: inset 0 0 0 1px rgba(184, 137, 63, 0.40);
+    background: rgba(242, 194, 0, 0.18);
+    box-shadow: inset 0 0 0 1px rgba(184, 137, 63, 0.35);
   }
   .site-cell.ai-filled:focus { background: #f8fbff; }
+  /* AI UNREADABLE — stronger yellow so user KNOWS a value is missing and must be checked */
+  .site-cell.ai-unread {
+    background: #fff09a !important;
+    box-shadow: inset 0 0 0 2px #e6a700 !important;
+    animation: aiUnreadPulse 1.8s ease-in-out infinite;
+  }
+  .site-cell.ai-unread:focus { animation: none; background: #fffbe6 !important; }
+  @keyframes aiUnreadPulse {
+    0%, 100% { box-shadow: inset 0 0 0 2px #e6a700; }
+    50%      { box-shadow: inset 0 0 0 2px #ff9500; }
+  }
   table.chart .cal { background: rgba(31,78,168,0.04); }
   table.chart .pd:focus, table.chart .gm:focus, table.chart .editable-num:focus {
     outline: 2px solid var(--accent); background: #f8fbff;
@@ -494,6 +530,19 @@
   .upload-area:hover, .upload-area.dragover {
     border-color: var(--accent); background: #f8fbff;
   }
+  /* Full-page overlay when dragging a chart image onto Home */
+  .home-dragover {
+    position: relative;
+  }
+  .home-dragover::before {
+    content: "📷 Drop chart image to digitize with AI, or drop a .json backup to import";
+    position: fixed; inset: 0;
+    background: rgba(31, 78, 168, 0.92);
+    color: white; font-family: var(--serif); font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 40px;
+    z-index: 999; pointer-events: none;
+  }
   .upload-area .ico {
     width: 64px; height: 64px; margin: 0 auto 16px;
     display: flex; align-items: center; justify-content: center;
@@ -501,6 +550,17 @@
   }
   .upload-area h3 { font-family: var(--serif); font-size: 26px; margin: 0 0 6px; font-weight: 600; }
   .upload-area p { color: var(--ink-soft); margin: 0; }
+  .upload-cta {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 12px 22px; border-radius: 8px;
+    border: 1px solid var(--line-soft); background: white;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    font-family: var(--sans); color: var(--ink);
+    transition: all 0.15s;
+  }
+  .upload-cta:hover { background: var(--paper-2); border-color: var(--ink); }
+  .upload-cta.primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .upload-cta.primary:hover { background: var(--accent-d); }
 
   /* ===  BACKUP & RESTORE  === */
   .backup-bar {
@@ -509,6 +569,29 @@
     background: white; border: 1px solid var(--line-soft);
     border-radius: 10px; box-shadow: var(--shadow-soft);
     flex-wrap: wrap;
+  }
+  /* Confidentiality note — quiet but ever-present on the home page */
+  .confidential-note {
+    display: flex; align-items: flex-start; gap: 14px;
+    padding: 14px 18px; margin: 24px 0 0;
+    background: rgba(212, 0, 0, 0.04);
+    border: 1px solid rgba(212, 0, 0, 0.25);
+    border-left: 4px solid var(--bleed);
+    border-radius: 10px;
+  }
+  .confidential-note .cn-icon {
+    width: 36px; height: 36px;
+    display: flex; align-items: center; justify-content: center;
+    background: white; border-radius: 8px;
+    color: var(--bleed); flex-shrink: 0;
+  }
+  .confidential-note .cn-text { flex: 1; min-width: 200px; }
+  .confidential-note .cn-text h4 {
+    font-family: var(--serif); font-size: 16px; font-weight: 700;
+    margin: 0 0 4px; color: var(--ink);
+  }
+  .confidential-note .cn-text p {
+    margin: 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.5;
   }
   .backup-bar .b-icon {
     width: 36px; height: 36px;
@@ -584,11 +667,32 @@
   /* ===  PRINT  === */
   @media print {
     @page { size: A4 portrait; margin: 5mm 6mm; }
+    /* Preserve all background colors and images in the printed page
+       (default browser behavior is to strip them to save ink — which hides our dots).
+       Applied globally with !important so no element opts out. */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
     body { background: white; }
     body::before, body::after { display: none; }
 
-    /* Hide all UI chrome */
-    .topbar, .editor-bar, .scan-image-wrap, .review-banner, .toast-stack, .backup-bar, .upload-area { display: none !important; }
+    /* Hide all UI chrome (the scan image is kept — it belongs with the chart on paper) */
+    .topbar, .editor-bar, .review-banner, .toast-stack, .backup-bar, .upload-area { display: none !important; }
+    /* Reference photo: show on a second page, boxed cleanly */
+    .scan-image-wrap {
+      display: block !important;
+      page-break-before: always !important;
+      break-before: page !important;
+      box-shadow: none !important;
+      border: 1px solid #999 !important;
+      padding: 8px !important;
+      margin: 0 !important;
+    }
+    .scan-image-wrap .scan-head button { display: none !important; }
+    .scan-image-wrap .scan-head h3 { font-size: 12px !important; margin: 0 0 6px !important; }
+    .scan-image-wrap img { max-height: 95vh !important; width: auto !important; max-width: 100% !important; display: block; margin: 0 auto; }
     .view { padding: 0 !important; max-width: none !important; margin: 0 !important; }
     .chart-paper {
       box-shadow: none !important;
@@ -643,12 +747,22 @@
     table.teeth-row td { height: 18px !important; }
     table.teeth-row svg { width: 14px !important; height: 17px !important; }
 
-    /* Dot rows */
+    /* Dot rows — keep colored dots visible, hide empty circles */
     td.bipi-cell { height: 12px !important; }
     .sites { height: 12px !important; }
     .site {
-      width: 7px !important; height: 7px !important;
-      border-color: transparent !important; box-shadow: none !important;
+      width: 8px !important; height: 8px !important;
+      border: none !important; box-shadow: none !important;
+      background: transparent !important;
+    }
+    /* Keep colors on active dots when printing */
+    .site.bleed {
+      background: #d40000 !important;
+      border: 1px solid #a00000 !important;
+    }
+    .site.plaque {
+      background: #f2c200 !important;
+      border: 1px solid #b89400 !important;
     }
 
     /* Arch / side labels smaller */
@@ -1107,10 +1221,10 @@
       <p>Enter your name to access your private patient records on this device. Each colleague signs in with their own name to keep records separated.</p>
 
       <label for="si-first">First name</label>
-      <input id="si-first" type="text" placeholder="Fai" autocomplete="given-name" autofocus>
+      <input id="si-first" type="text" placeholder="e.g. First name" autocomplete="given-name" autofocus>
 
       <label for="si-last">Last name</label>
-      <input id="si-last" type="text" placeholder="Alhouli" autocomplete="family-name">
+      <input id="si-last" type="text" placeholder="e.g. Last name" autocomplete="family-name">
 
       <button class="signin-btn" id="signin-go" disabled onclick="doSignIn()">Sign in →</button>
 
@@ -1148,6 +1262,16 @@
         <h3>Scan an existing paper chart</h3>
         <p>Upload a photo of a handwritten chart and Gemini AI will read the numbers for you. You crop to keep patient info private, then verify and save.</p>
       </div>
+    </div>
+  </div>
+
+  <div class="confidential-note">
+    <div class="cn-icon">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+    </div>
+    <div class="cn-text">
+      <h4>Patient information is confidential</h4>
+      <p>Treat every entry in this app with the same care as a paper chart. Never share patient identifiers (name, civil ID, diagnosis, medical history) in demos, screenshots, training examples, or outside secure clinical use. Use anonymous placeholders like "Sample Patient" for any shared examples.</p>
     </div>
   </div>
 
@@ -1195,9 +1319,13 @@
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9 V2 H18 V9 M6 18 H4 C3 18 2 17 2 16 V11 C2 10 3 9 4 9 H20 C21 9 22 10 22 11 V16 C22 17 21 18 20 18 H18 M6 14 H18 V22 H6 Z"/></svg>
       Print / PDF
     </button>
-    <button onclick="exportCurrent()">
+    <button class="primary" onclick="saveToDesktop()" title="Download a copy to your computer">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      Save to computer
+    </button>
+    <button onclick="exportCurrent()" title="Export JSON for backup / import">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>
-      Export
+      Backup (.json)
     </button>
     <button class="danger" onclick="deleteCurrent()">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6 H21 M8 6 V4 C8 3 9 2 10 2 H14 C15 2 16 3 16 4 V6 M19 6 V20 C19 21 18 22 17 22 H7 C6 22 5 21 5 20 V6"/></svg>
@@ -1336,9 +1464,21 @@
           <path d="M21 15 V19 C21 20 20 21 19 21 H5 C4 21 3 20 3 19 V15 M7 10 L12 5 L17 10 M12 5 V15"/>
         </svg>
       </div>
-      <h3>Drop a chart photo here</h3>
-      <p>or click to browse · JPG, PNG, HEIC supported</p>
+      <h3>Scan a chart</h3>
+      <p>Take a photo with your device camera, or upload one from your files</p>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap;">
+        <button class="upload-cta primary" onclick="event.stopPropagation();document.getElementById('file-input-camera').click();">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Take photo
+        </button>
+        <button class="upload-cta" onclick="event.stopPropagation();document.getElementById('file-input').click();">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15 V19 C21 20 20 21 19 21 H5 C4 21 3 20 3 19 V15 M7 10 L12 5 L17 10 M12 5 V15"/></svg>
+          Choose file
+        </button>
+      </div>
+      <p style="font-size:11px;color:var(--ink-soft);margin-top:14px;">💡 Tip: lay the chart flat under bright light and fill the frame. The AI reads clean photos better than angled ones.</p>
       <input type="file" id="file-input" accept="image/*" style="display:none;">
+      <input type="file" id="file-input-camera" accept="image/*" capture="environment" style="display:none;">
     </div>
   </div>
 
@@ -1473,6 +1613,7 @@ function makeEmptySection(teeth) {
     teeth: [...teeth],
     missing: teeth.map(()=>0),
     implant: teeth.map(()=>0),
+    rr:      teeth.map(()=>0),
     // PD / GM / CAL are now stored as 3-element arrays per tooth (one number per site).
     // null = empty, otherwise an integer.
     PD:  teeth.map(()=>[null,null,null]),
@@ -1596,6 +1737,7 @@ function migratePatient(p) {
       s[key] = out;
     });
     if (!s.implant) s.implant = s.teeth.map(() => 0);
+    if (!s.rr)      s.rr      = s.teeth.map(() => 0);
     if (!s.missing) s.missing = s.teeth.map(() => 0);
     if (!s.F) s.F = s.teeth.map(() => '');
     if (!s.M) s.M = s.teeth.map(() => '');
@@ -1675,12 +1817,16 @@ function buildSection(secId, data) {
     let cls = 'tnum';
     if (data.missing[i]) cls += ' has-x';
     td.className = cls;
-    if (data.implant && data.implant[i] && !data.missing[i]) {
+    if (data.missing[i]) {
+      td.textContent = data.teeth[i];
+    } else if (data.implant && data.implant[i]) {
       td.innerHTML = `${data.teeth[i]}<span class="impl-badge">I</span>`;
+    } else if (data.rr && data.rr[i]) {
+      td.innerHTML = `${data.teeth[i]}<span class="rr-badge">RR</span>`;
     } else {
       td.textContent = data.teeth[i];
     }
-    td.title = "Click to cycle: Natural → Implant → Missing → Natural";
+    td.title = "Click to cycle: Natural → Implant (I) → Remaining Root (RR) → Missing → Natural";
     td.addEventListener('click', () => cycleToothState(secId, i));
     rows[0].appendChild(td);
   }
@@ -1713,6 +1859,10 @@ function buildSection(secId, data) {
             sc.addEventListener('blur', onSiteBlur);
           }
           sc.textContent = (sites[j] == null) ? '' : String(sites[j]);
+          // Highlight PD readings ≥ 4 mm in red (CAL stays blue)
+          if (key === 'PD' && sites[j] != null && sites[j] >= 4) {
+            sc.classList.add('pd-high');
+          }
           inner.appendChild(sc);
         }
         td.appendChild(inner);
@@ -1924,6 +2074,22 @@ function saveSiteValue(td) {
   else { n = parseInt(text); if (isNaN(n)) n = null; }
   p.sections[section][row][i][j] = n;
 
+  // Clear "unreadable" highlight once the user has put something in
+  if (n != null && td.classList.contains('ai-unread')) {
+    td.classList.remove('ai-unread');
+    // Also remove from the stored list so it doesn't come back
+    if (p.unreadCells) {
+      p.unreadCells = p.unreadCells.filter(c =>
+        !(c.sec === section && c.row === row && c.idx === i && c.site === j));
+    }
+  }
+
+  // Live red highlight for PD readings ≥ 4 mm
+  if (row === 'PD') {
+    if (n != null && n >= 4) td.classList.add('pd-high');
+    else td.classList.remove('pd-high');
+  }
+
   // Auto-calc the matching CAL site
   if (row === 'PD' || row === 'GM') {
     const pdv = p.sections[section].PD[i][j];
@@ -1932,7 +2098,11 @@ function saveSiteValue(td) {
     p.sections[section].CAL[i][j] = calv;
     const calCell = document.querySelector(
       `.site-cell[data-section="${section}"][data-row="CAL"][data-idx="${i}"][data-site="${j}"]`);
-    if (calCell) calCell.textContent = (calv == null) ? '' : String(calv);
+    if (calCell) {
+      calCell.textContent = (calv == null) ? '' : String(calv);
+      // CAL stays blue (no red highlight)
+      calCell.classList.remove('pd-high');
+    }
   }
   scheduleSave();
 }
@@ -1951,7 +2121,11 @@ function recalcAllCAL() {
       for (let j = 0; j < 3; j++) {
         const cell = document.querySelector(
           `.site-cell[data-section="${sec}"][data-row="CAL"][data-idx="${i}"][data-site="${j}"]`);
-        if (cell) cell.textContent = (cal[j] == null) ? '' : String(cal[j]);
+        if (cell) {
+          cell.textContent = (cal[j] == null) ? '' : String(cal[j]);
+          // CAL stays blue — remove any accidental red highlight
+          cell.classList.remove('pd-high');
+        }
       }
     }
   });
@@ -1987,27 +2161,29 @@ function recalcBIPI() {
 function cycleToothState(sec, idx) {
   const p = getCurrent(); if (!p) return;
   const s = p.sections[sec];
-  // Ensure implant array exists for older records
+  // Ensure state arrays exist for older records
   if (!s.implant) s.implant = s.teeth.map(() => 0);
+  if (!s.rr)      s.rr      = s.teeth.map(() => 0);
   const pair = PAIR[sec];
   const sp = p.sections[pair];
   if (!sp.implant) sp.implant = sp.teeth.map(() => 0);
+  if (!sp.rr)      sp.rr      = sp.teeth.map(() => 0);
 
   const isMissing = s.missing[idx] ? 1 : 0;
   const isImplant = s.implant[idx] ? 1 : 0;
+  const isRR      = s.rr[idx] ? 1 : 0;
 
-  let nextMissing, nextImplant;
-  if (!isMissing && !isImplant) {
-    nextMissing = 0; nextImplant = 1;          // Natural → Implant
-  } else if (isImplant) {
-    nextMissing = 1; nextImplant = 0;          // Implant → Missing
-  } else {
-    nextMissing = 0; nextImplant = 0;          // Missing → Natural
-  }
+  // Cycle: Natural → Implant → Remaining Root → Missing → Natural
+  let nextMissing = 0, nextImplant = 0, nextRR = 0;
+  if (!isMissing && !isImplant && !isRR)       { nextImplant = 1; }                 // Natural → Implant
+  else if (isImplant)                           { nextRR = 1; }                      // Implant → RR
+  else if (isRR)                                { nextMissing = 1; }                 // RR → Missing
+  else                                          { /* Missing → Natural (all 0) */ }
 
   [s, sp].forEach(sd => {
     sd.missing[idx] = nextMissing;
     sd.implant[idx] = nextImplant;
+    sd.rr[idx] = nextRR;
     if (nextMissing) {
       ['PD','GM','CAL'].forEach(k => sd[k][idx] = [null,null,null]);
       sd.F[idx] = ''; sd.M[idx] = '';
@@ -2099,7 +2275,11 @@ function openPatient(id) {
   showView('editor');
   const p = getCurrent();
   if (p && p.aiReviewing) {
-    setTimeout(() => { highlightAIcells(p.aiCells); insertReviewBanner(); }, 50);
+    setTimeout(() => {
+      highlightAIcells(p.aiCells);
+      if (p.unreadCells) highlightUnreadCells(p.unreadCells);
+      insertReviewBanner();
+    }, 50);
   } else {
     const b = document.getElementById('review-banner');
     if (b) b.remove();
@@ -2172,7 +2352,12 @@ function removeScanImage() {
 }
 const upArea = document.getElementById('upload-area');
 const fileInput = document.getElementById('file-input');
-upArea.addEventListener('click', () => fileInput.click());
+const fileInputCam = document.getElementById('file-input-camera');
+// Click the drop zone itself (outside the two buttons) opens file picker as a fallback
+upArea.addEventListener('click', (e) => {
+  if (e.target.closest('.upload-cta')) return;  // Buttons handle their own clicks
+  fileInput.click();
+});
 upArea.addEventListener('dragover', e => { e.preventDefault(); upArea.classList.add('dragover'); });
 upArea.addEventListener('dragleave', () => upArea.classList.remove('dragover'));
 upArea.addEventListener('drop', e => {
@@ -2180,6 +2365,9 @@ upArea.addEventListener('drop', e => {
   if (e.dataTransfer.files[0]) handleScan(e.dataTransfer.files[0]);
 });
 fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) handleScan(e.target.files[0]);
+});
+fileInputCam.addEventListener('change', e => {
   if (e.target.files[0]) handleScan(e.target.files[0]);
 });
 function handleScan(file) {
@@ -2282,6 +2470,84 @@ function exportCurrent() {
   toast('Patient exported as JSON.', 'success');
 }
 
+// Save a standalone HTML snapshot of the current chart to the user's computer.
+// Opens as a self-contained, printable page in any browser — no sign-in, no app needed.
+// The user gets it in their Downloads folder; they can drag it to Desktop.
+function saveToDesktop() {
+  const p = getCurrent();
+  if (!p) {
+    toast('Open a chart first, then save it.', 'error');
+    return;
+  }
+  const safeName = (p.info.patientName || 'patient').replace(/[^a-z0-9]+/gi, '_').toLowerCase();
+  const stamp = todayStr();
+
+  // Grab the rendered chart HTML
+  const chartPaper = document.getElementById('chart-paper');
+  if (!chartPaper) { toast('Chart not found.', 'error'); return; }
+  const chartHtml = chartPaper.outerHTML;
+
+  // Build an "original paper" block from the scan image, if this patient has one
+  const scanBlock = p.scanImage ? `
+<div style="max-width:980px;margin:20px auto;padding:12px;background:white;border:1px solid #cfc9be;border-radius:10px;page-break-before:always;">
+  <h3 style="font-family:'Cormorant Garamond',serif;font-size:18px;margin:0 0 10px;">📷 Original handwritten chart (reference)</h3>
+  <img src="${p.scanImage}" alt="Original chart photo" style="max-width:100%;height:auto;display:block;margin:0 auto;border-radius:4px;">
+</div>` : '';
+
+  // Grab the current page's CSS (so the saved file looks identical)
+  let allCss = '';
+  for (const sheet of document.styleSheets) {
+    try {
+      for (const rule of sheet.cssRules) allCss += rule.cssText + '\n';
+    } catch (e) { /* cross-origin sheet, skip */ }
+  }
+
+  const docTitle = `KB-Perio Chart — ${p.info.patientName || 'Patient'} — ${stamp}`;
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>${escapeHtml(docTitle)}</title>
+<style>
+${allCss}
+/* Snapshot-only tweaks */
+body { padding: 20px; background: #fdfbf7; font-family: 'Manrope', system-ui, sans-serif; }
+.snapshot-header {
+  max-width: 980px; margin: 0 auto 16px; padding: 10px 16px;
+  background: white; border: 1px solid #cfc9be; border-radius: 10px;
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; color: #2c3e54;
+}
+.snapshot-header strong { color: #0f1c2e; }
+.snapshot-header button {
+  padding: 8px 14px; border-radius: 6px; border: 1px solid #1f4ea8;
+  background: #1f4ea8; color: white; cursor: pointer; font-size: 13px;
+}
+#chart-paper { max-width: 980px; margin: 0 auto; }
+@media print { .snapshot-header { display: none !important; } }
+</style>
+</head>
+<body>
+<div class="snapshot-header">
+  <div>📋 <strong>Saved snapshot</strong> — ${escapeHtml(p.info.patientName || 'Patient')} · ${escapeHtml(stamp)}</div>
+  <button onclick="window.print()">Print / Save as PDF</button>
+</div>
+${chartHtml}
+${scanBlock}
+</body>
+</html>`;
+
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `kbperio_${safeName}_${stamp}.html`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 100);
+  toast('Saved to your Downloads folder — drag it to Desktop to keep.', 'success');
+}
+
 function importBackup(file) {
   const reader = new FileReader();
   reader.onload = ev => {
@@ -2360,18 +2626,42 @@ document.getElementById('import-file').addEventListener('change', e => {
   e.target.value = ''; // allow re-importing the same file
 });
 
-// Drag-drop import on home view
+// Drag-drop on home view: accepts JSON backups AND chart image photos
 const homeView = document.getElementById('view-home');
 homeView.addEventListener('dragover', e => {
   if (Array.from(e.dataTransfer.types).includes('Files')) {
     e.preventDefault();
+    homeView.classList.add('home-dragover');
   }
 });
+homeView.addEventListener('dragleave', e => {
+  // Only clear when leaving the actual home container
+  if (e.target === homeView) homeView.classList.remove('home-dragover');
+});
 homeView.addEventListener('drop', e => {
+  homeView.classList.remove('home-dragover');
   const f = e.dataTransfer.files[0];
-  if (f && f.name.endsWith('.json')) {
+  if (!f) return;
+  if (f.name.toLowerCase().endsWith('.json')) {
     e.preventDefault();
     importBackup(f);
+  } else if (f.type.startsWith('image/')) {
+    e.preventDefault();
+    // Jump straight into the scan flow with this image
+    if (!getApiKey()) {
+      showModal('AI key needed',
+        'You dropped a chart image. To digitize it with AI, set up your free Gemini API key first.',
+        '<p style="font-size:13px;color:var(--ink-soft);margin:8px 0 0;">Click ⚙ in the top bar, then follow the instructions. It takes about 2 minutes.</p>',
+        [
+          { label: 'Cancel', onclick: closeModal },
+          { label: 'Open settings', primary: true, onclick: () => { closeModal(); openSettings(); } }
+        ]
+      );
+      return;
+    }
+    toast('Digitizing your chart — this takes 10–20 seconds…', 'info');
+    showView('scan');
+    handleScan(f);
   }
 });
 
@@ -2514,15 +2804,15 @@ Section 4 (bottom): MANDIBULAR LINGUAL view. Same teeth in same order.
 Each section has labelled rows: #, PD, GM, CAL, F, M, Bl, Pl. The PD, GM, and CAL rows each contain 3 readings per tooth (distal, mid-buccal, mesial).
 
 For EACH of the 16 tooth columns in EACH section, extract:
-- PD (probing depth): a 3-character string. Each character is a single digit 0-9 representing the depth in mm at that site (e.g., "322" = distal 3, mid 2, mesial 2). For rare 2-digit values (10mm or more), use the 1's digit only (cap at "9"). Empty string "" if blank.
-- GM (gingival margin): a string of three signed single-digit values. Each is one digit from -9 to 9. Format examples: "000" (no recession), "-1-1-1" (-1 at all sites), "010" (1mm at mid), "-100" (-1 at distal, 0 elsewhere). Empty string "" if blank.
+- PD (probing depth): a 3-character string, one character per site (distal, mid, mesial). Each character is a single digit 0-9 representing the depth in mm at that site (e.g., "322" = distal 3, mid 2, mesial 2). For rare 2-digit values (10mm or more), use the 1's digit only (cap at "9"). If a SPECIFIC SITE within the tooth is unreadable or blurry, put "?" at that site's position instead of guessing — for example "3?2" means mid is unreadable, or "???" if the whole tooth is unclear. Empty string "" only if the whole tooth cell is clearly blank/empty.
+- GM (gingival margin): a string of three signed single-digit values. Each is one digit from -9 to 9. Format examples: "000" (no recession), "-1-1-1" (-1 at all sites), "010" (1mm at mid), "-100" (-1 at distal, 0 elsewhere). For an unreadable site, use "?" at that position ("0?0" = mid unclear). Empty string "" only if the whole cell is clearly blank.
 - Bl (bleeding): array of three integers [0 or 1] for distal/mid/mesial sites. 1 if a red dot is present at that site.
 - Pl (plaque): array of three integers [0 or 1] for distal/mid/mesial sites. 1 if a yellow/orange dot is present.
 - missing: 1 if the cell has a diagonal slash through it (tooth not present), else 0.
 
 Important rules:
 - If the entire column has no readings and a diagonal slash, set missing=1 and leave PD/GM as "" and Bl/Pl as [0,0,0].
-- If you cannot clearly read a value, return "" rather than guessing.
+- NEVER guess an unreadable value. Use "?" at the specific site's position. The user will double-check every "?" — guessing a wrong number is worse than flagging it as unclear.
 - All four sections MUST return arrays of exactly 16 items.
 
 Return ONLY a JSON object matching the response schema. No extra commentary.`;
@@ -2612,14 +2902,81 @@ function handleScan(file) {
     img.onload = () => {
       _scanState.imageNaturalW = img.naturalWidth;
       _scanState.imageNaturalH = img.naturalHeight;
-      // Initial crop box: 90% of image, centered
-      _scanState.cropPct = { x: 5, y: 12, w: 90, h: 80 };
+      // Try smart auto-detect of the chart grid bounding box
+      const detected = detectChartBounds(img);
+      if (detected) {
+        _scanState.cropPct = detected;
+        toast('Auto-detected the chart grid. Adjust corners if needed.', 'success');
+      } else {
+        _scanState.cropPct = { x: 5, y: 12, w: 90, h: 80 };
+      }
       applyCropBoxFromState();
       setupCropDragging();
     };
     img.src = _scanState.imageDataUrl;
   };
   reader.readAsDataURL(file);
+}
+
+// Auto-detect where the chart grid sits in the uploaded photo.
+// We rasterize a small version to a canvas, convert to grayscale, and find
+// the bounding box of rows/columns that have enough dark pixels (lines + ink).
+// Returns {x,y,w,h} in percentages, or null if detection seems unreliable.
+function detectChartBounds(img) {
+  try {
+    const maxDim = 400;
+    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * scale));
+    const h = Math.max(1, Math.round(img.naturalHeight * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const data = ctx.getImageData(0, 0, w, h).data;
+
+    // Build row-density and column-density of "dark" pixels (grayscale < 140)
+    const rowDens = new Uint32Array(h);
+    const colDens = new Uint32Array(w);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4;
+        // Luminance approximation
+        const lum = (data[i] * 0.299 + data[i+1] * 0.587 + data[i+2] * 0.114);
+        if (lum < 140) {
+          rowDens[y]++;
+          colDens[x]++;
+        }
+      }
+    }
+
+    // Threshold: a row/col is "active" if it has more dark pixels than avg*1.5
+    const avgRow = rowDens.reduce((a,b)=>a+b, 0) / h;
+    const avgCol = colDens.reduce((a,b)=>a+b, 0) / w;
+    const rowThresh = Math.max(w * 0.08, avgRow * 0.4);
+    const colThresh = Math.max(h * 0.08, avgCol * 0.4);
+
+    // Find first and last active rows/cols
+    let top = -1, bot = -1, left = -1, right = -1;
+    for (let y = 0; y < h; y++)  if (rowDens[y] > rowThresh) { if (top === -1) top = y; bot = y; }
+    for (let x = 0; x < w; x++)  if (colDens[x] > colThresh) { if (left === -1) left = x; right = x; }
+
+    if (top < 0 || bot <= top || left < 0 || right <= left) return null;
+
+    // Add a small margin (2% of image) so we don't cut edge lines off
+    const margin = 0.02;
+    const xPct = Math.max(0, (left / w - margin)) * 100;
+    const yPct = Math.max(0, (top  / h - margin)) * 100;
+    const wPct = Math.min(100 - xPct, ((right - left) / w + 2 * margin) * 100);
+    const hPct = Math.min(100 - yPct, ((bot  - top)  / h + 2 * margin) * 100);
+
+    // Sanity check — detected box should cover a meaningful portion of the image
+    if (wPct < 30 || hPct < 30) return null;
+
+    return { x: xPct, y: yPct, w: wPct, h: hPct };
+  } catch (err) {
+    console.warn('Chart auto-detect failed:', err);
+    return null;
+  }
 }
 
 function applyCropBoxFromState() {
@@ -2772,7 +3129,9 @@ async function confirmCropAndScan() {
     progress.textContent = 'Sending to Gemini AI (this usually takes 5–15 seconds)…';
     const parsed = await callGemini(cropped.base64, cropped.mime);
     progress.textContent = 'Building your editable chart…';
-    createPatientFromScan(parsed, cropped.dataUrl);
+    // Save the FULL original photo as the reference — user wants to see the whole paper
+    // for double-checking, not just the crop that went to the AI.
+    createPatientFromScan(parsed, _scanState.imageDataUrl || cropped.dataUrl);
   } catch (err) {
     let title = 'Scan failed';
     let msg = '';
@@ -2798,12 +3157,38 @@ async function confirmCropAndScan() {
   }
 }
 
+// Parse an AI-returned 3-site string like "322", "-1-1-1", "3?2", "-10?".
+// Positional: each of the 3 sites gets its own slot; "?" at a site → null + mark unreadable.
+// Returns { values:[a,b,c], unread:[boolA,boolB,boolC] }.
+function parseAISiteString(s) {
+  if (s == null || s === '') return { values: [null,null,null], unread: [false,false,false] };
+  const str = String(s).replace(/\s+/g, '');
+  const values = [null, null, null];
+  const unread = [false, false, false];
+  let i = 0, site = 0;
+  while (i < str.length && site < 3) {
+    const ch = str[i];
+    if (ch === '?') { unread[site] = true; site++; i++; continue; }
+    if (ch === '-' && /[0-9]/.test(str[i+1])) {
+      values[site] = -parseInt(str[i+1], 10);
+      i += 2; site++; continue;
+    }
+    if (/[0-9]/.test(ch)) {
+      values[site] = parseInt(ch, 10);
+      i++; site++; continue;
+    }
+    i++;  // skip unknown punctuation
+  }
+  return { values, unread };
+}
+
 function createPatientFromScan(parsed, croppedDataUrl) {
   const p = makeEmptyPatient();
 
   // Merge AI-extracted readings into the empty patient (with conversion to sub-cell arrays)
   const sectionKeys = ['max_b','max_p','mand_b','mand_l'];
-  const aiCells = [];
+  const aiCells = [];     // filled by AI (gold tint — user should verify)
+  const unreadCells = []; // marked "?" by AI (bright yellow — user MUST fill in)
   sectionKeys.forEach(key => {
     if (!parsed[key]) return;
     const src = parsed[key];
@@ -2817,40 +3202,59 @@ function createPatientFromScan(parsed, croppedDataUrl) {
 
       dst.missing[i] = ms;
       if (!ms) {
-        // Convert string format ("322" or "-1-1-1") to array of 3 numbers
-        const pdArr = migrateReadingsString(pdv);
-        const gmArr = migrateReadingsString(gmv);
-        const calArr = calcCALArr(pdArr, gmArr);
-        dst.PD[i]  = pdArr;
-        dst.GM[i]  = gmArr;
+        const pd = parseAISiteString(pdv);
+        const gm = parseAISiteString(gmv);
+        const calArr = calcCALArr(pd.values, gm.values);
+        dst.PD[i]  = pd.values;
+        dst.GM[i]  = gm.values;
         dst.CAL[i] = calArr;
         dst.Bl[i] = (bl.length === 3) ? bl.map(n => n?1:0) : [0,0,0];
         dst.Pl[i] = (pl.length === 3) ? pl.map(n => n?1:0) : [0,0,0];
         // Per-site AI markers
         for (let j = 0; j < 3; j++) {
-          if (pdArr[j] != null) aiCells.push({ sec: key, row: 'PD', idx: i, site: j });
-          if (gmArr[j] != null) aiCells.push({ sec: key, row: 'GM', idx: i, site: j });
+          if (pd.unread[j]) unreadCells.push({ sec: key, row: 'PD', idx: i, site: j });
+          else if (pd.values[j] != null) aiCells.push({ sec: key, row: 'PD', idx: i, site: j });
+          if (gm.unread[j]) unreadCells.push({ sec: key, row: 'GM', idx: i, site: j });
+          else if (gm.values[j] != null) aiCells.push({ sec: key, row: 'GM', idx: i, site: j });
         }
       }
     }
   });
   p._sitesMigrated = true;
 
-  // Save the cropped image as the scan reference
+  // Save the FULL original photo (not just the crop) as the scan reference
   p.scanImage = croppedDataUrl;
   p.aiReviewing = true;
   p.aiCells = aiCells;
+  p.unreadCells = unreadCells;
 
   patients.unshift(p);
   currentId = p.id;
   savePatients();
   buildChart();
   showView('editor');
-  // After build, highlight the AI cells
-  setTimeout(() => highlightAIcells(p.aiCells), 50);
-  // Show review banner
+  setTimeout(() => {
+    highlightAIcells(p.aiCells);
+    highlightUnreadCells(p.unreadCells);
+  }, 50);
   setTimeout(insertReviewBanner, 50);
   showScanStep('upload');   // reset for next time
+
+  if (unreadCells.length) {
+    setTimeout(() => {
+      toast(`AI couldn't read <strong>${unreadCells.length}</strong> site${unreadCells.length!==1?'s':''} — highlighted in yellow. Click each to fill in.`, 'info');
+    }, 400);
+  }
+}
+
+// Highlight sites the AI couldn't read with a strong pulsing yellow.
+function highlightUnreadCells(cells) {
+  if (!cells) return;
+  cells.forEach(c => {
+    const el = document.querySelector(
+      `.site-cell[data-section="${c.sec}"][data-row="${c.row}"][data-idx="${c.idx}"][data-site="${c.site}"]`);
+    if (el) el.classList.add('ai-unread');
+  });
 }
 
 function highlightAIcells(cells) {
@@ -2882,7 +3286,7 @@ function insertReviewBanner() {
   banner.className = 'review-banner';
   banner.innerHTML = `
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
-    <div><strong>AI-extracted readings highlighted below.</strong> Verify each value against the photo before saving. Tap any cell to edit.</div>
+    <div><strong>AI-extracted readings highlighted below.</strong> Gold cells = AI read a value (verify it). <span style="background:#fff09a;padding:1px 6px;border-radius:3px;font-weight:600;">Yellow cells</span> = AI couldn't read this site, please fill it in.</div>
     <button onclick="confirmReview()">I've verified — finish review</button>
   `;
   const editorView = document.getElementById('view-editor');
@@ -2893,10 +3297,21 @@ function insertReviewBanner() {
 function confirmReview() {
   const p = getCurrent();
   if (!p) return;
+  // Check for any still-unread cells and ask before clearing
+  const stillUnread = (p.unreadCells || []).length;
+  if (stillUnread > 0) {
+    if (!confirm(`There ${stillUnread === 1 ? 'is still 1 site' : 'are still ' + stillUnread + ' sites'} the AI couldn't read (highlighted in yellow). Finish review anyway?`)) {
+      return;
+    }
+  }
   p.aiReviewing = false;
   p.aiCells = [];
+  p.unreadCells = [];
   scheduleSave();
-  document.querySelectorAll('.site-cell.ai-filled, .ai-filled').forEach(el => el.classList.remove('ai-filled'));
+  document.querySelectorAll('.site-cell.ai-filled, .site-cell.ai-unread').forEach(el => {
+    el.classList.remove('ai-filled');
+    el.classList.remove('ai-unread');
+  });
   const banner = document.getElementById('review-banner');
   if (banner) banner.remove();
 }
@@ -2958,6 +3373,11 @@ function printChart() {
 const _origExportCurrent = exportCurrent;
 exportCurrent = function() {
   withSupervisor('Confirm and export', () => _origExportCurrent());
+};
+// Also require supervisor on save-to-desktop:
+const _origSaveToDesktop = saveToDesktop;
+saveToDesktop = function() {
+  withSupervisor('Confirm and save', () => _origSaveToDesktop());
 };
 
 // =====================================================================
